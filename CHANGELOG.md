@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.4.4 (2026-11-28)
+- The status line says **All changes saved to the cloud** while signed in, instead of naming a file.
+
 ## 0.4.3 (2026-11-28), cloud only (milestone 4, part 2)
 - **The ledger is in the cloud only.** The app no longer loads or saves a ledger file automatically, and the folder and autosave code is switched off. Signed out, the ledger is hidden and a sign-in note is shown.
 - **Back up (download)** replaces Save: it downloads a copy of the whole ledger (on iPhone and iPad, the share sheet). Open file (the file icon) still imports a file, and asks before it replaces the cloud ledger.
