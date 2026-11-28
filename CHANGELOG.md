@@ -2,6 +2,13 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.4.3 (2026-11-28), cloud only (milestone 4, part 2)
+- **The ledger is in the cloud only.** The app no longer loads or saves a ledger file automatically, and the folder and autosave code is switched off. Signed out, the ledger is hidden and a sign-in note is shown.
+- **Back up (download)** replaces Save: it downloads a copy of the whole ledger (on iPhone and iPad, the share sheet). Open file (the file icon) still imports a file, and asks before it replaces the cloud ledger.
+- **Changes are no longer marked unsaved** while signed in, so the browser does not warn when you close the page.
+- The old file-handling functions are still in the file but unused. Removing them is a cleanup for later.
+- `tests/gate-test.py` checks the sign-in gate. `tests/browser-test.py` needs a signed-in session and is not run here.
+
 ## 0.4.2 (2026-11-28), live updates from the cloud (milestone 4, part 1)
 - **Changes from other devices appear without a reload** while the app is open (signed in). Changes you make are not written back, because the app already knows about them.
 - The old file code (file handles, Save, autosave, polling) is still in the app; it is switched off while signed in. Removing it is the next part of milestone 4.

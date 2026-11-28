@@ -279,6 +279,9 @@
   .moneywrap input { text-align:right; min-width:0; }
   .moneywrap button { padding:0 10px; }
   [hidden] { display:none !important; }
+  #gateNote { display:none; }
+  body.signed-out #banner, body.signed-out #setup, body.signed-out #app, body.signed-out .filebar, body.signed-out #fileInput { display:none !important; }
+  body.signed-out #gateNote { display:block; margin-top:12px; }
 </style>
 </head>
 <body>
@@ -293,6 +296,7 @@
     </div>
   </div>
 
+  <p id="gateNote" class="small">Sign in with Google above to open your ledger. Your data is kept in the cloud and is not shown until you sign in.</p>
   <div id="banner"></div>
   <!-- On iPhone/iPad an accept list with no image types goes straight to the Files browser; an unfiltered input asks Photo Library / Take Photo / Choose File first -->
   <input type="file" id="fileInput" accept=".json,.txt,application/json,text/plain" hidden>
@@ -1003,12 +1007,13 @@
 <script src="https://accounts.google.com/gsi/client"></script>
 <script>
 'use strict';
-const FS = ('showOpenFilePicker' in window) && ('showSaveFilePicker' in window);
+// File System Access (saving to a chosen file) is switched off: the ledger lives in the cloud, and backups are downloads or share sheets.
+const FS = false;
 const TOUCH = navigator.maxTouchPoints > 1;   // iPhone / iPad (iPadOS reports as Mac but has touch)
 if (TOUCH && document.documentElement) document.documentElement.classList.add('touch');   // roomier rows and buttons for fingers
 const PHONE = /iPhone|iPod/.test(navigator.userAgent);   // iPhone only (not iPad): the item list drops the category and the year to leave room for amount and balance
 if (PHONE && document.documentElement) document.documentElement.classList.add('phone');
-const SAVE_LABEL = FS ? 'Save now' : (TOUCH ? 'Save to Files' : 'Save file');
+const SAVE_LABEL = TOUCH ? 'Back up (Save to Files)' : 'Back up (download)';
 const PROFILES = { main:{ label:'My ledger', file:'ledger.json' }, test:{ label:'Test data', file:'ledger-test.json' } };
 let PROFILE = 'main';                                       // 'test' when the open file has been confirmed as test data
 let PFILE = PROFILES.main.file;                             // the standard file name for the data in use
@@ -1033,8 +1038,8 @@ const state = {
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
 let saving = false;
-const APP_VERSION = '0.4.2';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-28 11:55';
+const APP_VERSION = '0.4.3';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 12:05';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -1090,6 +1095,7 @@ function describeAuthError(e) {
 function renderAuth() {
   const line = $('authLine'), btn = $('authBtn');
   if (!line || !btn) return;
+  document.body.classList.toggle('signed-out', !fbUser);   // no ledger is shown until someone signs in
   if (fbUser) { line.textContent = 'Signed in as ' + (fbUser.email || fbUser.displayName || 'a Google account') + '.' + (cloudErr ? ' ' + cloudErr + '.' : ''); btn.textContent = 'Sign out'; btn.onclick = signOut; btn.hidden = false; }
   else if (fbError) { line.textContent = fbError; btn.textContent = 'Sign in with Google'; btn.onclick = signIn; btn.hidden = !fbAuth; }
   else if (!fbChecked) { line.textContent = 'Connecting to sign-in…'; btn.hidden = true; }
@@ -1626,7 +1632,7 @@ function onSignedInChange(u) {
 }
 
 function changed() {
-  state.dirty = true;
+  state.dirty = !cloudUid;          // in the cloud, a change is saved as it is made; a backup is only needed for a file copy
   state.msg = null;
   persistDraft();      // silent browser-side safety copy on every change
   Store.commit(state.data).catch(e => cloudFailed('Save to the cloud failed', e));
@@ -1715,7 +1721,6 @@ async function exportFile() {     // Safari / iPhone / iPad path: must run from 
 
 async function saveNow() {
   if (!state.data) return;
-  if (cloudUid) return setMsg('Signed in: your ledger is saved to the cloud as you go. Sign out to save a file copy.', 'ok');
   if (FS) {
     if (!state.handle && state.dir) {            // a folder is chosen but this data set's file is not there yet: create it
       try {
@@ -2533,7 +2538,7 @@ function render() {
   if ($('settingsDlg').open) fillSettings();
   if ($('fileDlg').open) fillFile();
   $('btnAny').hidden = FS || !TOUCH;
-  $('btnSave').hidden = !state.data || !!cloudUid;
+  $('btnSave').hidden = !state.data;
   $('btnSave').textContent = SAVE_LABEL;
 
   // banner
