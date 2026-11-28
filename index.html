@@ -1048,8 +1048,8 @@ const state = {
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
 let saving = false;
-const APP_VERSION = '0.5.4';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-28 12:50';
+const APP_VERSION = '0.5.5';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 13:00';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -1837,6 +1837,36 @@ async function drawSharing() {
   }
   body.replaceChildren(...wrap);
 }
+/* ---------- View only (viewers): edit controls are disabled, and a click on one is stopped ---------- */
+const EDIT_WORDS = /new|save|add|edit|delete|remove|reconcile|archive|import|replace|apply|create|record|mark|split|transfer|clear|reset|restore|update|rename|post|change|confirm|yes|done|tick/i;
+const isViewer = () => !!(cloudUid && cloudRole === 'viewer');
+const VIEW_ONLY = 'View only: you can look at this ledger, but you cannot change it.';
+function viewerTarget(el) { return el && !el.closest('#askDlg, #shareDlg, #authRow, #btnShare, #btnFile, #btnGear'); }
+function applyViewerLock() {
+  const view = isViewer();
+  document.querySelectorAll('button').forEach(b => {
+    if (!viewerTarget(b)) return;
+    if (view && EDIT_WORDS.test(b.textContent || '')) { b.disabled = true; b.title = VIEW_ONLY; }
+    else if (b.title === VIEW_ONLY) { b.disabled = false; b.removeAttribute('title'); }
+  });
+  document.querySelectorAll('input[type=checkbox]').forEach(c => {
+    if (!viewerTarget(c)) return;
+    c.disabled = view;
+  });
+}
+document.addEventListener('click', ev => {
+  if (!isViewer()) return;
+  const t = ev.target;
+  const btn = t.closest && t.closest('button');
+  const isEditBox = t.matches && t.matches('input[type=checkbox]') && viewerTarget(t);
+  const isEditBtn = btn && viewerTarget(btn) && EDIT_WORDS.test(btn.textContent || '');
+  if (isEditBox || isEditBtn) { ev.preventDefault(); ev.stopPropagation(); ask({ alert:1 }, VIEW_ONLY); }
+}, true);
+{
+  const _render = render;
+  render = function () { _render.apply(this, arguments); applyViewerLock(); };
+}
+
 // A save was refused (for example, a viewer tried to change something). Say so, then reload the ledger from
 // the cloud, so the refused change does not stay on screen looking saved.
 async function cloudSaveFailed(e) {

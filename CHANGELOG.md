@@ -2,6 +2,10 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.5.5 (2026-11-28), view only for viewers
+- Viewers see edit buttons (New item, Save, Edit, Delete, Reconcile and similar) disabled and marked View only. Checkboxes are disabled too. A click on one is stopped with a message, so no change is attempted.
+- Navigation, search, Back up, Sharing and Settings still work for viewers.
+
 ## 0.5.4 (2026-11-28)
 - **Viewers** see a View only banner. A change a viewer tries to make is refused with a message that says why, and the ledger is reloaded from the cloud so the refused change disappears.
 
