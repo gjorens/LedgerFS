@@ -2,6 +2,14 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.5.0 (2026-11-28), sharing (milestone 5; not yet tested with two accounts)
+- **Sharing button** (signed in): members with roles (owner, editor, viewer), hide Accounts or Investments per member, make someone an owner, remove, leave.
+- **Invitations:** by Google email (the person sees it under Invitations for you after signing in) or by link, which opens the app with a Join prompt. Owners can revoke open invitations.
+- **Ownership transfer:** make another member an owner, then step down. The app keeps at least one owner.
+- **Several ledgers:** a picker in the Sharing window switches between the ledgers you belong to.
+- **Rules:** creating the first owner now uses a one-time `firstOwner` flag that the app clears, so a removed creator cannot re-add themselves. Owners can list invitations for their ledger, and invitees can list invitations sent to their email.
+- **Known limits:** a viewer sees a note but is not blocked in the screens. A hidden section shows as empty to that person.
+
 ## 0.4.6 (2026-11-28), backup reminders
 - **Backup reminder:** a banner appears when the last backup is more than 7 days old, or when there is none yet. Its button starts a backup.
 - **Cleanup reminder:** every 6 months a banner asks you to clean up old backups (weekly for 3 months, monthly for 2 years, one per year-end). Press Done to set the next one.

@@ -280,6 +280,10 @@
   .moneywrap button { padding:0 10px; }
   [hidden] { display:none !important; }
   #gateNote { display:none; }
+  .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:6px 0; }
+  .share-row { border-top:1px solid var(--line); padding-top:6px; }
+  .share-link { flex:1; min-width:200px; font-size:.8rem; }
+  #shareBody h4 { margin:12px 0 4px; }
   body.signed-out #banner, body.signed-out #setup, body.signed-out #app, body.signed-out .filebar, body.signed-out #fileInput { display:none !important; }
   body.signed-out #gateNote { display:block; margin-top:12px; }
 </style>
@@ -291,6 +295,7 @@
     <div class="small" id="authRow" style="margin:0 0 8px"><span id="authLine">Connecting to sign-in…</span> <button type="button" id="authBtn" style="font-size:.85rem" hidden></button></div>
     <div class="filebar">
       <button id="btnSave" class="primary" hidden>Save file</button>
+      <button id="btnShare" type="button" hidden>Sharing</button>
       <button id="btnFile" class="icon" type="button" title="File actions: open, choose folder, new ledger, archive" aria-label="File actions"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></button>
       <button id="btnGear" class="icon" type="button" title="Settings" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </div>
@@ -401,6 +406,11 @@
   </section>
 </main>
 
+<dialog id="shareDlg" class="wide" style="max-height:90vh; overflow:auto">
+  <h3>Sharing</h3>
+  <div id="shareBody" class="small"></div>
+  <div style="display:flex; justify-content:flex-end; margin-top:10px"><button type="button" id="shareClose">Close</button></div>
+</dialog>
 <dialog id="fileDlg" class="wide" style="max-height:90vh; overflow:auto">
   <div class="shead"><h3>File</h3><button type="button" id="fX" aria-label="Close" title="Close">×</button></div>
 
@@ -1038,8 +1048,8 @@ const state = {
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
 let saving = false;
-const APP_VERSION = '0.4.6';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-28 12:15';
+const APP_VERSION = '0.5.0';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 12:45';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -1096,7 +1106,9 @@ function renderAuth() {
   const line = $('authLine'), btn = $('authBtn');
   if (!line || !btn) return;
   document.body.classList.toggle('signed-out', !fbUser);   // no ledger is shown until someone signs in
-  if (fbUser) { line.textContent = 'Signed in as ' + (fbUser.email || fbUser.displayName || 'a Google account') + '.' + (cloudErr ? ' ' + cloudErr + '.' : ''); btn.textContent = 'Sign out'; btn.onclick = signOut; btn.hidden = false; }
+  if ($('btnShare')) $('btnShare').hidden = !fbUser;
+  const viewerNote = fbUser && cloudRole === 'viewer' ? ' You can view this ledger but not change it.' : '';
+  if (fbUser) { line.textContent = 'Signed in as ' + (fbUser.email || fbUser.displayName || 'a Google account') + '.' + viewerNote + (cloudErr ? ' ' + cloudErr + '.' : ''); btn.textContent = 'Sign out'; btn.onclick = signOut; btn.hidden = false; }
   else if (fbError) { line.textContent = fbError; btn.textContent = 'Sign in with Google'; btn.onclick = signIn; btn.hidden = !fbAuth; }
   else if (!fbChecked) { line.textContent = 'Connecting to sign-in…'; btn.hidden = true; }
   else { line.textContent = 'Not signed in.'; btn.textContent = 'Sign in with Google'; btn.onclick = signIn; btn.hidden = false; }
@@ -1558,10 +1570,10 @@ function firestoreBackend(db, ledgerId) {
   const col = name => db.collection('ledgers').doc(ledgerId).collection(name);
   return {
     cloud: true,
-    async readAll() {
-      const snaps = await Promise.all(FS_COLLECTIONS.map(c => col(c).get()));
+    async readAll() {               // a section the owner has hidden from this person is skipped (the rules refuse it)
+      const snaps = await Promise.all(FS_COLLECTIONS.map(c => col(c).get().catch(e => { if (e.code === 'permission-denied') return null; throw e; })));
       const out = [];
-      snaps.forEach((s, i) => s.forEach(doc => { const v = doc.data(); out.push({ collection:FS_COLLECTIONS[i], id:doc.id, seq:v.seq || 0, json:v.json }); }));
+      snaps.forEach((s, i) => { if (s) s.forEach(doc => { const v = doc.data(); out.push({ collection:FS_COLLECTIONS[i], id:doc.id, seq:v.seq || 0, json:v.json }); }); });
       return out;
     },
     // Live updates: one listener per collection. Our own writes come back too; they match the copy
@@ -1574,7 +1586,7 @@ function firestoreBackend(db, ledgerId) {
           else { const v = ch.doc.data(); set.push({ collection:c, id:ch.doc.id, seq:v.seq || 0, json:v.json }); }
         });
         if (set.length || del.length) cb({ set, del });
-      }, err => cb({ error:err })));
+      }, err => { if (err.code !== 'permission-denied') cb({ error:err }); }));
       return () => unsubs.forEach(u => u());
     },
     async write(batch) {            // at most STORE_BATCH operations, from sendBatches
@@ -1585,25 +1597,39 @@ function firestoreBackend(db, ledgerId) {
     }
   };
 }
-// Open the signed-in person's ledger. A new person gets a new ledger, with them as its owner.
-async function cloudOpen(u) {
-  const db = firebase.firestore();
+// Open a ledger for the signed-in person: the one they chose, else their last one, else their own (created on first sign-in).
+let cloudRole = null, cloudRestricted = [], cloudLedgerId = null, cloudDb = null;
+async function cloudOpen(u, wantedId) {
+  const db = firebase.firestore(); cloudDb = db;
   const userRef = db.collection('users').doc(u.uid);
   const userSnap = await userRef.get();
-  let ledgerId = userSnap.exists ? userSnap.data().defaultLedgerId : null;
-  let fresh = false;
-  if (!ledgerId) {
+  const ud = userSnap.exists ? userSnap.data() : {};
+  // Candidates in order: the one asked for, the one remembered on this device, the default, then every ledger the person belongs to.
+  const candidates = [wantedId, lsGet('ledgerfs.currentLedger'), ud.defaultLedgerId, ...(ud.ledgers || [])].filter((x, i, a) => x && a.indexOf(x) === i);
+  let ledgerId = null, memSnap = null, fresh = false;
+  for (const id of candidates) {
+    const snap = await db.collection('ledgers').doc(id).collection('members').doc(u.uid).get().catch(() => null);
+    if (snap && snap.exists) { ledgerId = id; memSnap = snap; break; }
+  }
+  if (!ledgerId) {                                 // first sign-in (or no ledger left): make the person's own ledger
+    if (wantedId) throw new Error('You are not a member of that ledger.');
     ledgerId = db.collection('ledgers').doc().id;
-    await db.collection('ledgers').doc(ledgerId).set({ name:'My ledger', createdBy:u.uid, createdAt:firebase.firestore.FieldValue.serverTimestamp() });
-    await db.collection('ledgers').doc(ledgerId).collection('members').doc(u.uid).set({ role:'owner', restricted:[] });
-    await userRef.set({ email:u.email || '', name:u.displayName || '', defaultLedgerId:ledgerId }, { merge:true });
+    const ledgerRef = db.collection('ledgers').doc(ledgerId);
+    await ledgerRef.set({ name:'My ledger', createdBy:u.uid, firstOwner:u.uid, createdAt:firebase.firestore.FieldValue.serverTimestamp() });
+    await ledgerRef.collection('members').doc(u.uid).set({ role:'owner', restricted:[], email:u.email || '' });
+    await ledgerRef.update({ firstOwner:null });       // closes the first-owner path for good
+    await userRef.set({ email:u.email || '', name:u.displayName || '', defaultLedgerId:ud.defaultLedgerId || ledgerId, ledgers:firebase.firestore.FieldValue.arrayUnion(ledgerId) }, { merge:true });
+    memSnap = await ledgerRef.collection('members').doc(u.uid).get();
     fresh = true;
   }
   if (cloudUid !== u.uid) return;                  // signed out or switched while loading: drop this result
+  const mem = memSnap.data();
+  cloudRole = mem.role; cloudRestricted = mem.restricted || []; cloudLedgerId = ledgerId;
+  lsSet('ledgerfs.currentLedger', ledgerId);
   const docs = await Store.attach(ledgerId, firestoreBackend(db, ledgerId));
   if (fresh || docs.length === 0) { state.data = newData(); await Store.importAll(state.data); }
   else state.data = migrate(storeRead(docs));
-  state.dirty = false; state.msg = null; state.baseSavedAt = null;
+  state.dirty = false; state.msg = null; state.baseSavedAt = null; state.accountId = null;
   cloudErr = null; renderAuth(); render();
   startLive(firestoreBackend(db, ledgerId));
 }
@@ -1615,6 +1641,197 @@ function startLive(be) {
     if (Store.applyRemote(ch)) { state.data = migrate(storeRead(Store.docs())); render(); }
   });
 }
+/* ---------- Sharing (milestone 5): members, roles, invitations, transfer, joining ---------- */
+const SHARE_ROLES = ['owner', 'editor', 'viewer'];
+const SHARE_SECTIONS = [['accounts', 'Accounts'], ['investments', 'Investments']];
+const FS_VALUE = () => firebase.firestore.FieldValue;
+function shareRef(ledgerId) { return cloudDb.collection('ledgers').doc(ledgerId); }
+async function shareLoad() {               // everything the sharing dialog shows
+  const me = fbAuth.currentUser, L = cloudLedgerId;
+  const [ledgerSnap, membersSnap, invitesSnap, userSnap] = await Promise.all([
+    shareRef(L).get(), shareRef(L).collection('members').get(),
+    cloudRole === 'owner' ? cloudDb.collection('invites').where('ledgerId', '==', L).get() : Promise.resolve(null),
+    cloudDb.collection('users').doc(me.uid).get()
+  ]);
+  const members = membersSnap.docs.map(d => ({ uid:d.id, ...d.data() }));
+  const invites = invitesSnap ? invitesSnap.docs.map(d => ({ id:d.id, ...d.data() })) : [];
+  const ledgerIds = (userSnap.exists && userSnap.data().ledgers) || [];
+  const ledgers = [];
+  for (const id of ledgerIds) {
+    const d = await cloudDb.collection('ledgers').doc(id).get();
+    if (d.exists) ledgers.push({ id, name: d.data().name || 'Ledger' });
+  }
+  const pending = [];
+  if (me.emailVerified !== false && me.email) {
+    const q = await cloudDb.collection('invites').where('kind', '==', 'email').where('email', '==', me.email.toLowerCase()).get();
+    q.forEach(d => pending.push({ id:d.id, ...d.data() }));
+  }
+  return { name: (ledgerSnap.exists && ledgerSnap.data().name) || 'My ledger', members, invites, ledgers, pending };
+}
+function shareOwnerCount(members) { return members.filter(m => m.role === 'owner').length; }
+async function shareSetMember(uid, role, restricted) {
+  const owners = (await shareRef(cloudLedgerId).collection('members').get()).docs.filter(d => d.data().role === 'owner');
+  const isOwnerNow = owners.some(d => d.id === uid);
+  if (isOwnerNow && role !== 'owner' && owners.length <= 1) throw new Error('A ledger must keep at least one owner. Make someone else an owner first.');
+  await shareRef(cloudLedgerId).collection('members').doc(uid).set({ role, restricted: restricted || [] }, { merge:true });
+  if (uid === fbAuth.currentUser.uid) cloudRole = role;
+}
+async function shareRemove(uid) {
+  const me = fbAuth.currentUser.uid;
+  const owners = (await shareRef(cloudLedgerId).collection('members').get()).docs.filter(d => d.data().role === 'owner');
+  if (owners.some(d => d.id === uid) && owners.length <= 1) throw new Error('A ledger must keep at least one owner. Make someone else an owner first.');
+  await shareRef(cloudLedgerId).collection('members').doc(uid).delete();
+  if (uid === me) {                                // left this ledger: open another one (or make a new one)
+    try { localStorage.removeItem('ledgerfs.currentLedger'); } catch (e) { /* ignore */ }
+    await cloudOpen(fbAuth.currentUser);
+    await drawSharing();
+  }
+}
+async function shareInviteEmail(email, role) {
+  const e = String(email || '').trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new Error('Type a full Google email address.');
+  const id = cloudDb.collection('invites').doc().id;
+  await cloudDb.collection('invites').doc(id).set({ kind:'email', email:e, ledgerId:cloudLedgerId, role, createdBy:fbAuth.currentUser.uid, createdAt:FS_VALUE().serverTimestamp() });
+}
+async function shareInviteLink(role) {
+  const id = cloudDb.collection('invites').doc().id;
+  await cloudDb.collection('invites').doc(id).set({ kind:'link', ledgerId:cloudLedgerId, role, createdBy:fbAuth.currentUser.uid, createdAt:FS_VALUE().serverTimestamp() });
+  return location.origin + location.pathname + '?join=' + id;
+}
+async function shareRevoke(id) { await cloudDb.collection('invites').doc(id).delete(); }
+async function joinInvite(inv) {           // accepting an invitation: become a member, then open that ledger
+  const u = fbAuth.currentUser;
+  await cloudDb.collection('ledgers').doc(inv.ledgerId).collection('members').doc(u.uid).set({ role:inv.role, restricted:[], email:u.email || '', inviteId:inv.id });
+  await cloudDb.collection('users').doc(u.uid).set({ ledgers:FS_VALUE().arrayUnion(inv.ledgerId) }, { merge:true });
+  lsSet('ledgerfs.currentLedger', inv.ledgerId);
+  await cloudOpen(u, inv.ledgerId);
+}
+// A link from an invitation (?join=ID): remembered until the person is signed in, then offered once.
+(function rememberJoinLink() {
+  try {
+    const j = new URLSearchParams(location.search).get('join');
+    if (j) { localStorage.setItem('ledgerfs.pendingJoin', j); history.replaceState(null, '', location.pathname); }
+  } catch (e) { /* ignore */ }
+})();
+async function offerPendingJoin() {
+  let id = null; try { id = localStorage.getItem('ledgerfs.pendingJoin'); } catch (e) { return; }
+  if (!id) return;
+  try { localStorage.removeItem('ledgerfs.pendingJoin'); } catch (e) { /* ignore */ }
+  const snap = await cloudDb.collection('invites').doc(id).get();
+  if (!snap.exists) return setMsgCloud('That invitation link is no longer valid.');
+  const inv = { id, ...snap.data() };
+  if (!await ask({ ok:'Join ledger' }, 'Join this ledger as ' + inv.role + '?\n\nYou will see its data, and the owner can change or remove your access at any time.')) return;
+  await joinInvite(inv);
+}
+function setMsgCloud(text) { cloudErr = text; renderAuth(); }
+
+// ----- the sharing dialog -----
+function shEl(tag, props, ...kids) {
+  const n = document.createElement(tag);
+  for (const k of Object.keys(props || {})) {
+    if (k === 'on') for (const ev of Object.keys(props.on)) n.addEventListener(ev, props.on[ev]);
+    else if (k === 'text') n.textContent = props[k];
+    else if (k in n && k !== 'list') n[k] = props[k];
+    else n.setAttribute(k, props[k]);
+  }
+  for (const c of kids) if (c != null) n.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return n;
+}
+async function openSharing() {
+  if (!cloudUid) return;
+  $('shareDlg').showModal();
+  await drawSharing();
+}
+async function drawSharing() {
+  const body = $('shareBody');
+  body.textContent = 'Loading…';
+  let d;
+  try { d = await shareLoad(); } catch (e) { body.textContent = 'Could not load sharing: ' + e.message; return; }
+  const owner = cloudRole === 'owner', me = fbAuth.currentUser.uid, note = (msg) => setMsgCloud(msg);
+  const wrap = [];
+  const act = (fn) => async () => { try { await fn(); } catch (e) { note(e.message || String(e)); } await drawSharing(); };
+  wrap.push(shEl('p', { className:'small', text:'Ledger: ' + d.name + '. Your role: ' + cloudRole + '.' }));
+
+  // ledgers you belong to
+  if (d.ledgers.length > 1) {
+    const sel = shEl('select', { on:{ change: async ev => { lsSet('ledgerfs.currentLedger', ev.target.value); await cloudOpen(fbAuth.currentUser, ev.target.value); await drawSharing(); } } },
+      ...d.ledgers.map(l => shEl('option', { value:l.id, text:l.name, selected: l.id === cloudLedgerId })));
+    wrap.push(shEl('p', {}, 'Open: ', sel));
+  }
+
+  // pending invitations for me
+  if (d.pending.length) {
+    wrap.push(shEl('h4', { text:'Invitations for you' }));
+    for (const inv of d.pending) {
+      wrap.push(shEl('div', { className:'row' }, shEl('span', { text:'Join as ' + inv.role + '. ' }),
+        shEl('button', { type:'button', className:'primary', text:'Accept', on:{ click: act(() => joinInvite(inv)) } })));
+    }
+  }
+
+  // members
+  wrap.push(shEl('h4', { text:'Members' }));
+  const ownerCount = shareOwnerCount(d.members);
+  for (const m of d.members) {
+    const isMe = m.uid === me;
+    const row = shEl('div', { className:'row share-row' });
+    row.append(shEl('span', { text:(m.email || m.uid) + (isMe ? ' (you)' : '') + ' ' }));
+    if (owner) {
+      const sel = shEl('select', { on:{ change: act(() => shareSetMember(m.uid, sel.value, m.restricted || [])) } },
+        ...SHARE_ROLES.map(r => shEl('option', { value:r, text:r, selected: r === m.role })));
+      row.append(sel);
+      if (m.role !== 'owner') {
+        for (const [key, label] of SHARE_SECTIONS) {
+          const cb = shEl('input', { type:'checkbox', checked: (m.restricted || []).includes(key), on:{ change: act(() => {
+            const set = new Set(m.restricted || []); if (cb.checked) set.add(key); else set.delete(key);
+            return shareSetMember(m.uid, m.role, Array.from(set));
+          }) } });
+          row.append(shEl('label', { className:'small' }, cb, ' hide ' + label));
+        }
+      }
+      if (!isMe) row.append(shEl('button', { type:'button', text:'Remove', on:{ click: act(async () => {
+        if (!await ask({ ok:'Remove', danger:1 }, 'Remove ' + (m.email || 'this person') + ' from the ledger? They will lose access at once.')) return;
+        await shareRemove(m.uid);
+      }) } }));
+      if (m.role !== 'owner') row.append(shEl('button', { type:'button', text:'Make owner', on:{ click: act(async () => {
+        if (!await ask({ ok:'Make owner' }, 'Make ' + (m.email || 'this person') + ' an owner? Owners can change members, remove people and delete the ledger.')) return;
+        await shareSetMember(m.uid, 'owner', []);
+      }) } }));
+    } else {
+      row.append(shEl('span', { className:'small', text:(m.restricted || []).length ? 'hidden: ' + m.restricted.join(', ') : '' }));
+    }
+    wrap.push(row);
+  }
+  if (!owner) wrap.push(shEl('p', { className:'small', text:'Only owners can change members and roles.' }));
+  if (owner && ownerCount <= 1) wrap.push(shEl('p', { className:'small', text:'You are the only owner. Make someone else an owner before you step down.' }));
+  wrap.push(shEl('button', { type:'button', text:'Leave this ledger', on:{ click: act(async () => {
+    if (!await ask({ ok:'Leave', danger:1 }, 'Leave this ledger? You will need a new invitation to get back in.')) return;
+    await shareRemove(me);
+  }) } }));
+
+  // invitations (owners)
+  if (owner) {
+    wrap.push(shEl('h4', { text:'Invite someone' }));
+    const email = shEl('input', { type:'email', placeholder:'Google email address', autocomplete:'off' });
+    const emailRole = shEl('select', {}, ...SHARE_ROLES.map(r => shEl('option', { value:r, text:r, selected: r === 'viewer' })));
+    wrap.push(shEl('div', { className:'row' }, email, emailRole, shEl('button', { type:'button', className:'primary', text:'Invite by email', on:{ click: act(async () => {
+      await shareInviteEmail(email.value, emailRole.value);
+    }) } })));
+    const linkRole = shEl('select', {}, ...SHARE_ROLES.map(r => shEl('option', { value:r, text:r, selected: r === 'viewer' })));
+    const linkOut = shEl('input', { readonly:true, className:'share-link', value:'' });
+    wrap.push(shEl('div', { className:'row' }, linkRole, shEl('button', { type:'button', text:'Create invite link', on:{ click: act(async () => {
+      linkOut.value = await shareInviteLink(linkRole.value);
+    }) } }), linkOut));
+    if (d.invites.length) {
+      wrap.push(shEl('h4', { text:'Open invitations' }));
+      for (const inv of d.invites) {
+        const label = inv.kind === 'email' ? inv.email : 'link';
+        wrap.push(shEl('div', { className:'row' }, shEl('span', { text: label + ' as ' + inv.role + ' ' }),
+          shEl('button', { type:'button', text:'Revoke', on:{ click: act(() => shareRevoke(inv.id)) } })));
+      }
+    }
+  }
+  body.replaceChildren(...wrap);
+}
 function cloudFailed(what, e) {
   console.error(what, e);
   cloudErr = what + ': ' + ((e && e.message) || e);
@@ -1623,9 +1840,9 @@ function cloudFailed(what, e) {
 function onSignedInChange(u) {
   if (u && cloudUid !== u.uid) {
     cloudUid = u.uid; cloudErr = null;
-    cloudOpen(u).catch(e => cloudFailed('Could not open the cloud ledger', e));
+    cloudOpen(u).then(() => offerPendingJoin()).catch(e => cloudFailed('Could not open the cloud ledger', e));
   } else if (!u && cloudUid) {
-    cloudUid = null; cloudErr = null;
+    cloudUid = null; cloudErr = null; cloudRole = null; cloudLedgerId = null; cloudDb = null;
     if (cloudUnsub) { cloudUnsub(); cloudUnsub = null; }
     Store.open('local');                           // signed out: nothing is written to the cloud
   }
@@ -4766,6 +4983,8 @@ async function removeChange(id, from) {
 
 $('btnAny').onclick = async () => { $('fileDlg').close(); await openAnyFile(); };
 $('btnSave').onclick = saveNow;
+$('btnShare').onclick = openSharing;
+$('shareClose').onclick = () => $('shareDlg').close();
 
 /* ---------- Safety nets ---------- */
 function flush() { persistDraft(); if (FS && state.handle && state.dirty) saveToHandle(true); }

@@ -90,7 +90,8 @@ service cloud.firestore {
 
       // Create a ledger only as yourself. The owner row is written next, in the same batch.
       allow create: if signedIn()
-                    && request.resource.data.createdBy == request.auth.uid;
+                    && request.resource.data.createdBy == request.auth.uid
+                    && request.resource.data.firstOwner == request.auth.uid;
 
       // Owners and editors can change the name and settings. createdBy never changes.
       allow update: if canWrite(ledgerId)
@@ -104,12 +105,13 @@ service cloud.firestore {
         allow get, list: if isMember(ledgerId);
 
         // Owner adds or changes a member. The member's own join, through an invite.
-        // Or the creator becoming the first owner of a ledger they created.
+        // Or the creator becoming the first owner. firstOwner is set when the ledger is created and
+        // cleared by the app straight after, so this path closes for good (a removed creator cannot re-add themselves).
         allow create: if (isOwner(ledgerId) && validRole(request.resource.data.role))
                       || (joinAllowed(ledgerId, uid) && validRole(request.resource.data.role))
                       || (request.auth.uid == uid
                           && request.resource.data.role == 'owner'
-                          && get(/databases/$(database)/documents/ledgers/$(ledgerId)).data.createdBy == uid
+                          && get(/databases/$(database)/documents/ledgers/$(ledgerId)).data.firstOwner == uid
                           && !exists(memberPath(ledgerId, uid)));
 
         // Owner changes roles or restricted sections. Transfer ownership = add an owner, then optionally remove yourself.
@@ -136,7 +138,11 @@ service cloud.firestore {
                          && resource.data.email == request.auth.token.email));
 
       // Owners can list the invites of a ledger they own (the query must filter by ledgerId).
-      allow list: if isOwner(resource.data.ledgerId);
+      allow list: if isOwner(resource.data.ledgerId)
+                  || (signedIn()
+                      && request.auth.token.email_verified == true
+                      && resource.data.kind == 'email'
+                      && resource.data.email == request.auth.token.email);
 
       allow create: if isOwner(request.resource.data.ledgerId)
                     && validRole(request.resource.data.role)
