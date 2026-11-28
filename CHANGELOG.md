@@ -2,6 +2,10 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.4.2 (2026-11-28), live updates from the cloud (milestone 4, part 1)
+- **Changes from other devices appear without a reload** while the app is open (signed in). Changes you make are not written back, because the app already knows about them.
+- The old file code (file handles, Save, autosave, polling) is still in the app; it is switched off while signed in. Removing it is the next part of milestone 4.
+
 ## 0.4.1 (2026-11-28), Save now is off while signed in
 - **Save now** (and Save file) no longer writes a file while signed in, because the cloud ledger is already saved as you go. This stops an empty or stale file from overwriting a real `ledger.json`. Signed out, saving works as before.
 

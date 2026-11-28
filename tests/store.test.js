@@ -228,3 +228,31 @@ test('a new cloud ledger starts empty and fills when the default data is importe
   await Store.importAll({ version: 7, settings: {}, categories: [], accounts: [] });
   assert.ok(be.docs.size > 0);
 });
+
+test('a change from the cloud is applied without being written back', async () => {
+  const { Store, storeBuild, storeRead } = loadStore();
+  const d = sampleLedger();
+  const seeded = storeBuild(d, new Map());
+  const be = fakeCloud(Array.from(seeded.values()));
+  await Store.attach('L1', be);
+  const writesBefore = be.batches.length;
+  // another device changed one entry
+  const other = JSON.parse(JSON.stringify(d)); other.records[0].amount = -500;
+  const theirs = storeBuild(other, new Map());
+  const entry = Array.from(theirs.values()).find(x => x.collection === 'entries' && x.id === d.records[0].id);
+  assert.equal(Store.applyRemote({ set: [entry] }), true);
+  assert.equal(Store.applyRemote({ set: [entry] }), false);          // the same change again changes nothing
+  assert.equal(be.batches.length, writesBefore);                     // nothing written back
+  assert.equal(storeRead(Store.docs()).records[0].amount, -500);
+  await Store.commit(storeRead(Store.docs()));                       // and the next local save sees no difference
+  assert.deepEqual({ set: Store.lastWrite.set, del: Store.lastWrite.del }, { set: 0, del: 0 });
+});
+
+test('a deletion from the cloud removes the document from the Store', async () => {
+  const { Store, storeBuild, storeRead } = loadStore();
+  const d = sampleLedger();
+  const be = fakeCloud(Array.from(storeBuild(d, new Map()).values()));
+  await Store.attach('L1', be);
+  assert.equal(Store.applyRemote({ del: [{ collection: 'entries', id: d.records[1].id }] }), true);
+  assert.equal(storeRead(Store.docs()).records.length, d.records.length - 1);
+});

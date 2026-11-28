@@ -1033,8 +1033,8 @@ const state = {
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
 let saving = false;
-const APP_VERSION = '0.4.1';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-28 11:05';
+const APP_VERSION = '0.4.2';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 11:55';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -1518,6 +1518,18 @@ const Store = (() => {
       return lastWrite;
     },
     onRemoteChange(cb) { listeners.push(cb); },
+    // Changes that arrived from the cloud: update the copy the Store compares against, so they are
+    // not written back. Returns true when something really changed.
+    applyRemote(ch) {
+      let changedAny = false;
+      for (const d of ch.set || []) {
+        const k = storeKey(d.collection, d.id), old = last.get(k);
+        if (!old || old.seq !== d.seq || old.json !== d.json) { last.set(k, d); changedAny = true; }
+      }
+      for (const d of ch.del || []) { if (last.delete(storeKey(d.collection, d.id))) changedAny = true; }
+      return changedAny;
+    },
+    docs() { return Array.from(last.values()); },
     async _simulateRemote(ch) {
       const set = (ch.set || []).map(c => ({ collection:c.collection, id:c.id, seq:c.seq || 0, json:JSON.stringify(c.data) }));
       const del = ch.del || [];
@@ -1545,6 +1557,19 @@ function firestoreBackend(db, ledgerId) {
       const out = [];
       snaps.forEach((s, i) => s.forEach(doc => { const v = doc.data(); out.push({ collection:FS_COLLECTIONS[i], id:doc.id, seq:v.seq || 0, json:v.json }); }));
       return out;
+    },
+    // Live updates: one listener per collection. Our own writes come back too; they match the copy
+    // the Store already has, so applyRemote ignores them.
+    listen(cb) {
+      const unsubs = FS_COLLECTIONS.map(c => col(c).onSnapshot(snap => {
+        const set = [], del = [];
+        snap.docChanges().forEach(ch => {
+          if (ch.type === 'removed') del.push({ collection:c, id:ch.doc.id });
+          else { const v = ch.doc.data(); set.push({ collection:c, id:ch.doc.id, seq:v.seq || 0, json:v.json }); }
+        });
+        if (set.length || del.length) cb({ set, del });
+      }, err => cb({ error:err })));
+      return () => unsubs.forEach(u => u());
     },
     async write(batch) {            // at most STORE_BATCH operations, from sendBatches
       const wb = db.batch();
@@ -1574,6 +1599,15 @@ async function cloudOpen(u) {
   else state.data = migrate(storeRead(docs));
   state.dirty = false; state.msg = null; state.baseSavedAt = null;
   cloudErr = null; renderAuth(); render();
+  startLive(firestoreBackend(db, ledgerId));
+}
+let cloudUnsub = null;
+function startLive(be) {
+  if (cloudUnsub) cloudUnsub();
+  cloudUnsub = be.listen(ch => {
+    if (ch.error) return cloudFailed('Live updates stopped (reload the app)', ch.error);
+    if (Store.applyRemote(ch)) { state.data = migrate(storeRead(Store.docs())); render(); }
+  });
 }
 function cloudFailed(what, e) {
   console.error(what, e);
@@ -1586,6 +1620,7 @@ function onSignedInChange(u) {
     cloudOpen(u).catch(e => cloudFailed('Could not open the cloud ledger', e));
   } else if (!u && cloudUid) {
     cloudUid = null; cloudErr = null;
+    if (cloudUnsub) { cloudUnsub(); cloudUnsub = null; }
     Store.open('local');                           // signed out: nothing is written to the cloud
   }
 }
