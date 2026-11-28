@@ -999,6 +999,7 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://accounts.google.com/gsi/client"></script>
 <script>
 'use strict';
@@ -1032,8 +1033,8 @@ const state = {
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
 let saving = false;
-const APP_VERSION = '0.3.1';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-28 09:44';
+const APP_VERSION = '0.4.0';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 10:50';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -1089,7 +1090,7 @@ function describeAuthError(e) {
 function renderAuth() {
   const line = $('authLine'), btn = $('authBtn');
   if (!line || !btn) return;
-  if (fbUser) { line.textContent = 'Signed in as ' + (fbUser.email || fbUser.displayName || 'a Google account') + '.'; btn.textContent = 'Sign out'; btn.onclick = signOut; btn.hidden = false; }
+  if (fbUser) { line.textContent = 'Signed in as ' + (fbUser.email || fbUser.displayName || 'a Google account') + '.' + (cloudErr ? ' ' + cloudErr + '.' : ''); btn.textContent = 'Sign out'; btn.onclick = signOut; btn.hidden = false; }
   else if (fbError) { line.textContent = fbError; btn.textContent = 'Sign in with Google'; btn.onclick = signIn; btn.hidden = !fbAuth; }
   else if (!fbChecked) { line.textContent = 'Connecting to sign-in…'; btn.hidden = true; }
   else { line.textContent = 'Not signed in.'; btn.textContent = 'Sign in with Google'; btn.onclick = signIn; btn.hidden = false; }
@@ -1099,7 +1100,7 @@ function fbInit() {
     if (!window.firebase || !firebase.auth) { fbError = 'Sign-in could not load (check the internet connection, then reload).'; fbChecked = true; renderAuth(); return; }
     if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
     fbAuth = firebase.auth();
-    fbAuth.onAuthStateChanged(u => { fbUser = u; fbChecked = true; if (u) fbError = null; renderAuth(); });
+    fbAuth.onAuthStateChanged(u => { fbUser = u; fbChecked = true; if (u) fbError = null; renderAuth(); onSignedInChange(u); });
   } catch (e) { fbError = 'Sign-in could not start: ' + e.message; fbChecked = true; renderAuth(); }
 }
 // Sign-in: Google's own window gives us a token, and Firebase accepts it. This avoids the
@@ -1487,11 +1488,24 @@ const Store = (() => {
   const api = {
     lastWrite,
     open(ledgerId) { backend = memoryBackend(); last = new Map(); api.ledgerId = ledgerId; },
+    // Replace the whole ledger: write every document in data, and delete the ones that are no longer there.
     async importAll(data) {
       if (!backend) throw new Error('Store: open a ledger first');
-      last = storeBuild(data, new Map());
-      backend.replaceAll(Array.from(last.values()));
+      const next = storeBuild(data, new Map());
+      const set = Array.from(next.values()), del = [];
+      for (const [k, d] of last) if (!next.has(k)) del.push({ collection:d.collection, id:d.id });
+      last = next;
+      await sendBatches(set, del);
     },
+    // Start working with a ledger that already has documents in a backend (for example Firestore).
+    // Returns the stored documents; the caller turns them into state.data with storeRead.
+    async attach(ledgerId, be) {
+      const docs = await be.readAll();
+      backend = be; api.ledgerId = ledgerId;
+      last = new Map(docs.map(d => [storeKey(d.collection, d.id), d]));
+      return docs;
+    },
+    get isCloud() { return !!(backend && backend.cloud); },
     exportAll() { return storeRead(backend.readAll()); },
     async commit(data) {
       if (!backend || !data) return lastWrite;
@@ -1518,11 +1532,69 @@ const Store = (() => {
 Store.open('local');
 // STORE-END
 
+/* ---------- Cloud ledger (Firestore). Milestone 3: signed-in people use one ledger in the cloud. ---------- */
+const FS_COLLECTIONS = ['accounts', 'rules', 'entries', 'vehicles', 'services', 'portfolios', 'holdings', 'reconciliations', 'instruments', 'invDays', 'invStart', 'meta'];
+let cloudUid = null;        // the signed-in person whose cloud ledger is open (or opening)
+let cloudErr = null;        // last save or load problem, shown on the main screen
+function firestoreBackend(db, ledgerId) {
+  const col = name => db.collection('ledgers').doc(ledgerId).collection(name);
+  return {
+    cloud: true,
+    async readAll() {
+      const snaps = await Promise.all(FS_COLLECTIONS.map(c => col(c).get()));
+      const out = [];
+      snaps.forEach((s, i) => s.forEach(doc => { const v = doc.data(); out.push({ collection:FS_COLLECTIONS[i], id:doc.id, seq:v.seq || 0, json:v.json }); }));
+      return out;
+    },
+    async write(batch) {            // at most STORE_BATCH operations, from sendBatches
+      const wb = db.batch();
+      for (const d of batch.set) wb.set(col(d.collection).doc(d.id), { seq:d.seq, json:d.json });
+      for (const d of batch.del) wb.delete(col(d.collection).doc(d.id));
+      await wb.commit();
+    }
+  };
+}
+// Open the signed-in person's ledger. A new person gets a new ledger, with them as its owner.
+async function cloudOpen(u) {
+  const db = firebase.firestore();
+  const userRef = db.collection('users').doc(u.uid);
+  const userSnap = await userRef.get();
+  let ledgerId = userSnap.exists ? userSnap.data().defaultLedgerId : null;
+  let fresh = false;
+  if (!ledgerId) {
+    ledgerId = db.collection('ledgers').doc().id;
+    await db.collection('ledgers').doc(ledgerId).set({ name:'My ledger', createdBy:u.uid, createdAt:firebase.firestore.FieldValue.serverTimestamp() });
+    await db.collection('ledgers').doc(ledgerId).collection('members').doc(u.uid).set({ role:'owner', restricted:[] });
+    await userRef.set({ email:u.email || '', name:u.displayName || '', defaultLedgerId:ledgerId }, { merge:true });
+    fresh = true;
+  }
+  if (cloudUid !== u.uid) return;                  // signed out or switched while loading: drop this result
+  const docs = await Store.attach(ledgerId, firestoreBackend(db, ledgerId));
+  if (fresh || docs.length === 0) { state.data = newData(); await Store.importAll(state.data); }
+  else state.data = migrate(storeRead(docs));
+  state.dirty = false; state.msg = null; state.baseSavedAt = null;
+  cloudErr = null; renderAuth(); render();
+}
+function cloudFailed(what, e) {
+  console.error(what, e);
+  cloudErr = what + ': ' + ((e && e.message) || e);
+  renderAuth();
+}
+function onSignedInChange(u) {
+  if (u && cloudUid !== u.uid) {
+    cloudUid = u.uid; cloudErr = null;
+    cloudOpen(u).catch(e => cloudFailed('Could not open the cloud ledger', e));
+  } else if (!u && cloudUid) {
+    cloudUid = null; cloudErr = null;
+    Store.open('local');                           // signed out: nothing is written to the cloud
+  }
+}
+
 function changed() {
   state.dirty = true;
   state.msg = null;
   persistDraft();      // silent browser-side safety copy on every change
-  Store.commit(state.data).catch(e => console.error('Store commit failed', e));
+  Store.commit(state.data).catch(e => cloudFailed('Save to the cloud failed', e));
   render();
 }
 
@@ -1627,7 +1699,9 @@ async function saveNow() {
 async function startNewLedger() {
   if (!await confirmDiscard()) return;
   const cur = state.fileName ? '"' + state.fileName + '"' : 'The current ledger';
-  if (!await ask({ ok:'Start new ledger', cancel:'Cancel' }, 'Start a new, empty ledger?\n\n' + cur + ' is not changed or deleted; it just stops being the open file. You will create your first account next, and the new ledger is saved as ledger.json.')) return;
+  const msg = cloudUid ? 'Start a new, empty ledger? This replaces the ledger in the cloud. Back up the cloud ledger first (File > Save) if it has data you want to keep.'
+                       : 'Start a new, empty ledger?\n\n' + cur + ' is not changed or deleted; it just stops being the open file. You will create your first account next, and the new ledger is saved as ledger.json.';
+  if (!await ask({ ok:'Start new ledger', cancel:'Cancel', danger:cloudUid ? 1 : 0 }, msg)) return;
   $('fileDlg').close();
   state.data = newData(); Store.importAll(state.data).catch(e => console.error('Store import failed', e)); state.dirty = false; state.msg = null; state.baseSavedAt = null; state.draftAt = null;
   state.handle = null; state.fileName = null; state.accountId = null; state.newerDisk = null; state.newerData = null;
@@ -1669,6 +1743,10 @@ async function confirmDiscard() {
   return !state.dirty || await ask({ok:'Discard changes',danger:1}, 'You have unsaved changes. Opening a file will replace them. Continue?');
 }
 const ACCEPT = '.json,.txt,application/json,text/plain';
+// Signed in, opening a file replaces the ledger in the cloud (the one-time import from myLedger).
+async function confirmCloudReplace(name) {
+  return ask({ ok:'Replace the cloud ledger', danger:1 }, 'Replace the ledger in the cloud with "' + name + '"?\n\nEverything in the cloud ledger is replaced. Back up the cloud ledger first (File > Save) if it has data you want to keep.');
+}
 async function openFile() {
   if (!await confirmDiscard()) return;
   if (FS) {
@@ -1678,6 +1756,7 @@ async function openFile() {
       const bad = fileProblem(d);
       if (bad) return setMsg(bad, 'err');
       state.handle = h; await kvSet('handle', h);
+      if (cloudUid && !await confirmCloudReplace(h.name)) return;
       adopt(d, h.name);
     } catch (e) { if (e.name !== 'AbortError') setMsg('Could not open file: ' + e.message, 'err'); }
   } else {
@@ -1697,12 +1776,13 @@ $('fileInput').addEventListener('change', async ev => {
     const bad = fileProblem(d);
     if (bad) return setMsg(bad, 'err');
     if (state.data && state.baseSavedAt && d.savedAt && d.savedAt < state.baseSavedAt && !await ask({ok:'Load anyway'}, 'This file is OLDER than the version currently loaded.\n\nFile saved: ' + fmtTime(d.savedAt) + '\nLoaded version saved: ' + fmtTime(state.baseSavedAt) + '\n\nLoad it anyway?')) return;
+    if (cloudUid && !await confirmCloudReplace(f.name)) return;
     adopt(d, f.name);
   } catch (e) { setMsg('Could not read file: ' + e.message, 'err'); }
 });
 
 async function refreshFromFile() {   // pick up changes saved from another device (also runs every minute while the app is open)
-  if (!state.handle || saving) return;
+  if (!state.handle || saving || cloudUid) return;   // signed in: changes arrive from the cloud, not from a file
   try {
     if (await state.handle.queryPermission({ mode:'readwrite' }) !== 'granted') { if (!state.dirty) { state.needsReconnect = true; render(); } return; }
     state.needsReconnect = false;
@@ -1734,7 +1814,7 @@ async function fileInDir(dir) {         // this data set's file in a folder: the
   return best ? await dir.getFileHandle(best) : null;
 }
 async function findInDir(ask) {          // locate this data set's file inside the chosen folder
-  const dir = state.dir; if (!dir) return false;
+  const dir = state.dir; if (!dir || cloudUid) return false;      // signed in: the cloud ledger is the one copy, files are not loaded automatically
   try {
     let p = await dir.queryPermission({ mode:'readwrite' });
     if (p !== 'granted') {
@@ -4639,7 +4719,7 @@ fbInit();   // sign-in status on the main screen
 (async () => {
   if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (e) {} }
   const draft = await kvGet('draft');
-  if (draft && valid(draft.data)) {
+  if (draft && valid(draft.data) && !cloudUid) {    // signed in: the cloud ledger replaces the browser draft (every change was already saved)
     state.data = migrate(draft.data); Store.importAll(state.data).catch(e => console.error('Store import failed', e)); state.dirty = !!draft.dirty; state.baseSavedAt = draft.baseSavedAt || null;
     state.fileName = draft.fileName || null; state.draftAt = draft.draftAt || null; setTest(!!draft.isTest);
   }

@@ -170,3 +170,61 @@ test('remote changes reach the listener and are not written back', async () => {
   await Store.commit(d);
   assert.deepEqual({ set: Store.lastWrite.set, del: Store.lastWrite.del }, { set: 0, del: 0 });
 });
+
+// A fake cloud backend: keeps documents in a Map and records every batch it is asked to write.
+function fakeCloud(initial = []) {
+  const docs = new Map(initial.map(d => [d.collection + '\u0001' + d.id, d]));
+  const batches = [];
+  return {
+    cloud: true, docs, batches,
+    async readAll() { return Array.from(docs.values()); },
+    async write(b) {
+      batches.push(b);
+      for (const d of b.set) docs.set(d.collection + '\u0001' + d.id, d);
+      for (const d of b.del) docs.delete(d.collection + '\u0001' + d.id);
+    }
+  };
+}
+
+test('attach loads the stored documents, and a commit then writes only real changes', async () => {
+  const { Store, storeBuild } = loadStore();
+  const d = sampleLedger();
+  const seeded = storeBuild(d, new Map());
+  const be = fakeCloud(Array.from(seeded.values()));
+  const docs = await Store.attach('L1', be);
+  assert.equal(docs.length, seeded.size);
+  assert.equal(Store.isCloud, true);
+  const loaded = docs.length;
+  await Store.commit(d);                                   // nothing changed
+  assert.deepEqual({ set: Store.lastWrite.set, del: Store.lastWrite.del }, { set: 0, del: 0 });
+  d.records[0].amount = -77;
+  await Store.commit(d);
+  assert.deepEqual({ set: Store.lastWrite.set, del: Store.lastWrite.del }, { set: 1, del: 0 });
+  assert.equal(be.batches.length, 1);
+  assert.ok(loaded > 0);
+});
+
+test('importAll on a cloud ledger writes the new data and deletes what is no longer there', async () => {
+  const { Store, storeBuild, storeRead } = loadStore();
+  const old = sampleLedger();
+  const be = fakeCloud(Array.from(storeBuild(old, new Map()).values()));
+  await Store.attach('L1', be);
+  const fresh = sampleLedger(); fresh.records = [fresh.records[0]];   // drop two entries
+  fresh.holdings = [];
+  await Store.importAll(fresh);
+  // a full import rewrites every document in the new data and deletes the three that are gone (two entries, one holding)
+  assert.deepEqual({ set: Store.lastWrite.set, del: Store.lastWrite.del }, { set: storeBuild(fresh, new Map()).size, del: 3 });
+  const stored = Array.from(be.docs.values());
+  assert.equal(stored.filter(x => x.collection === 'entries').length, 1);
+  assert.equal(stored.filter(x => x.collection === 'holdings').length, 0);
+  assert.equal(canon(storeRead(stored).records), canon(fresh.records));
+});
+
+test('a new cloud ledger starts empty and fills when the default data is imported', async () => {
+  const { Store } = loadStore();
+  const be = fakeCloud([]);
+  const docs = await Store.attach('L2', be);
+  assert.equal(docs.length, 0);
+  await Store.importAll({ version: 7, settings: {}, categories: [], accounts: [] });
+  assert.ok(be.docs.size > 0);
+});

@@ -55,7 +55,7 @@ service cloud.firestore {
     function sectionAllowed(ledgerId, col) {
       return (col in ['accounts', 'entries', 'rules', 'reconciliations']
                 && !('accounts' in restrictedSections(ledgerId)))
-          || (col in ['portfolios', 'holdings', 'instruments', 'invDays']
+          || (col in ['portfolios', 'holdings', 'instruments', 'invDays', 'invStart']
                 && !('investments' in restrictedSections(ledgerId)))
           || col in ['categories', 'vehicles', 'services', 'meta'];
     }
@@ -63,8 +63,11 @@ service cloud.firestore {
     // A joining member must match an invite that names this ledger and the same role.
     // Link invites: anyone signed in who has the link (the invite id is a long random token).
     // Email invites: only the invited Google account, with a verified email.
+    // The checks run in this order on purpose: each later check reads a field that may be missing,
+    // and && stops at the first false, so a write without inviteId is refused, not errored.
     function joinAllowed(ledgerId, uid) {
       return request.auth.uid == uid
+          && 'inviteId' in request.resource.data
           && request.resource.data.inviteId is string
           && exists(/databases/$(database)/documents/invites/$(request.resource.data.inviteId))
           && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteId)).data.ledgerId == ledgerId

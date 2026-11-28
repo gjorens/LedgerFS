@@ -2,6 +2,14 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.4.0 (2026-11-28), milestone 3, part 2: the cloud ledger (not yet tested on the real project)
+- **Signed in, the ledger lives in Firestore.** On sign-in the app opens your ledger (creating one on first sign-in, with you as owner). Every change is saved to the cloud as it is made, and the file is no longer loaded automatically.
+- **Opening a file while signed in** (the one-time import from myLedger) asks first, because it replaces the cloud ledger. Start new ledger says the same.
+- **Signed out:** the app works as before, on the browser draft and files, and nothing is written to the cloud.
+- **Save problems** show on the main screen next to the sign-in line.
+- **Security rules** are drafted in `firestore.rules`; the test plan is in `docs/firestore-rules-test.md`. They are **not yet deployed** and not yet run in the emulator.
+- Tests: 15 store tests (including a fake cloud backend) and the browser checks pass. The Firestore calls themselves could not be run in this environment.
+
 ## 0.3.1 (2026-11-28), sign-in on iPhone and iPad
 - **Sign-in changed:** the app now opens Google's own sign-in window and hands Firebase the result. The Firebase sign-in page is no longer used, because Safari blocks it on iPhone and iPad (the sign-in completed but the app didn't see it).
 - Needs `https://gjorens.github.io` under the Web client's Authorized JavaScript origins in Google Cloud.
