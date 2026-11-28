@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.4.1 (2026-11-28), Save now is off while signed in
+- **Save now** (and Save file) no longer writes a file while signed in, because the cloud ledger is already saved as you go. This stops an empty or stale file from overwriting a real `ledger.json`. Signed out, saving works as before.
+
 ## 0.4.0 (2026-11-28), milestone 3, part 2: the cloud ledger (not yet tested on the real project)
 - **Signed in, the ledger lives in Firestore.** On sign-in the app opens your ledger (creating one on first sign-in, with you as owner). Every change is saved to the cloud as it is made, and the file is no longer loaded automatically.
 - **Opening a file while signed in** (the one-time import from myLedger) asks first, because it replaces the cloud ledger. Start new ledger says the same.
