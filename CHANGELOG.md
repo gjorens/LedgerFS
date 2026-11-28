@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.5.3 (2026-11-28)
+- The join prompt for an invite link shows the Google account that will join.
+
 ## 0.5.2 (2026-11-28)
 - **Create invite link** now shows the link. Before, the window redrew and the link was lost.
 
