@@ -24,11 +24,16 @@ myLedger keeps everything in one in-memory object (`state.data`), calls `changed
 
 ## 4. Proposed Firestore layout (to be confirmed in the design step)
 - `users/{uid}`: name, email, list of ledgers the person belongs to.
-- `ledgers/{ledgerId}`: name, `memberUids` (array), `roles` (map: uid to owner / editor / viewer), `invited` (map: email to role), settings, data format version.
+- `ledgers/{ledgerId}`: name, `createdBy` (uid, never changes), settings, data format version.
+- `ledgers/{ledgerId}/members/{uid}`: `role` (owner / editor / viewer), `restricted` (list of sections this member cannot open: `accounts`, `investments`), `inviteId` (the invite used to join).
+- `invites/{inviteId}`: `kind` (`email` or `link`), `ledgerId`, `role`, and `email` for email invites. A link invite's id is a long random token.
+- Sections, so the rules can deny them per member: **accounts** = `accounts`, `entries`, `rules`, `reconciliations`; **investments** = `portfolios`, `holdings`, `instruments`, `invDays`. Always open to members: `categories`, `vehicles`, `services`, `meta`.
 - Under each ledger, one collection per kind of record, one document per record, using the app's existing ids: `accounts`, `entries`, `rules`, `reconciliations`, `categories`, `vehicles`, `services`, `portfolios`, `invDays` (one document per portfolio per day), `holdings`, `instruments`.
 - Soft-deleted records stay as they are today (a `deleted` flag).
-- Security rules: a person can read and write a ledger's documents only if their uid is in that ledger's `memberUids`; only owners change members and roles; viewers can read only. Deploy the rules from the first milestone, not at the end.
-- Sharing: the owner types a family member's Google email; when that person signs in, the app shows the invitation to accept. A person who belongs to several ledgers picks one at sign-in.
+- Security rules (draft in `firestore.rules`, test plan in `docs/firestore-rules-test.md`): a person can read a ledger only if a member document exists for them; owners and editors write; viewers read only; only owners change members and roles; a member denied a section cannot read or write that section. Deploy the rules from the first milestone, not at the end.
+- Sharing: an owner invites by Google email (the invitee must sign in with that verified email) or by link (anyone signed in with the link can join, at the role chosen). Joining creates the person's member document. Owners can revoke a link or invite, or remove a member at any time.
+- Ownership transfer: an owner adds another person as owner (the executor, for example), and the old owner can then step down. Survivor roles are not used.
+- A person who belongs to several ledgers picks one at sign-in.
 - Region: choose the Toronto region (`northamerica-northeast2`) so the data stays in Canada. The region cannot be changed later.
 
 ## 5. Things to design carefully
@@ -44,7 +49,7 @@ How Firestore security works: Google encrypts the data in transit and at rest an
 1. **Rules first.** Deny everything by default. Allow access only to a ledger's members, by role (owners manage members and roles; editors write; viewers read). Deploy the rules in the first milestone and test them with at least two accounts, including one that is not a member and must be refused.
 2. **The Google account.** The owner turns on two-step verification or a passkey for the Google account that owns the Firebase project, and limits who else has admin access to the project.
 3. **Account numbers.** The holdings import needs the full account number to match accounts. In Firestore, store only a one-way scrambled value (a salted hash) of the number for matching, plus the last four digits for display. Never show the full number in a list.
-4. **Survivor Data.** Do not store passwords. Record only where they are kept.
+4. **Survivor Data.** Do not store passwords in the app or in the will. Record only where they are kept.
 5. **Backups.** Firestore keeps no version history by default, and a bug or a bad rule change could overwrite many records at once. Keep the flat-file backup (section 5) and add a reminder when the last backup is old. Mention Google's paid point-in-time recovery to the owner as an option.
 6. **Budget alert.** Set a budget alert on the Firebase project.
 7. **Canadian region** from the start (section 4).
@@ -56,7 +61,7 @@ How Firestore security works: Google encrypts the data in transit and at rest an
 2. **Store interface** and the in-memory Store. The app runs on it, unchanged. All tests pass.
 3. **Sign-in and a single-user ledger** on Firestore, with the first security rules (section 5a) and import from a myLedger file. Test the iPhone and iPad sign-in here.
 4. **Live updates and changed-document writes.** Remove the old file code.
-5. **Sharing:** invitations, roles, the ledger picker, and the security rules tested with two accounts (the rules themselves are written in milestone 3, see section 5a).
+5. **Sharing:** invitations (email and link), roles, section restrictions, ownership transfer, the ledger picker, and the security rules tested with two accounts (the rules are drafted in milestone 3, see section 5a and `docs/firestore-rules-test.md`).
 6. **Backup and restore** to a flat file.
 7. **PWA and cleanup:** its own manifest, icons and service worker; update `DESIGN.md`, `PATTERNS.md` and `CHANGELOG.md`.
 
@@ -67,7 +72,6 @@ How Firestore security works: Google encrypts the data in transit and at rest an
 - Keep `DESIGN.md`, `PATTERNS.md` and `ROADMAP.md` up to date as decisions are made.
 
 ## 8. Open questions for the owner
-- Which roles are needed beyond owner, editor and viewer, and can a section be hidden from a role?
-- Should a ledger be shareable only with named Google emails, or also by a link?
+- Decided: roles are owner, editor and viewer only. Sections accounts and investments can be hidden per member. Sharing is by email or by link, with Google sign-in required either way. Survivor roles are left out; ownership transfers by adding an owner (the executor).
 - Who owns the Firebase project and any billing, and should a budget alert be set?
 - Is it acceptable that the PIN hash and the data now sit in Google's cloud, and not in iCloud? (Section 5a: it is not end-to-end encrypted.)

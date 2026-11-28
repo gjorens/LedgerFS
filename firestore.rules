@@ -1,0 +1,149 @@
+rules_version = '2';
+
+// LedgerFS security rules (milestone 3, draft). Deny by default.
+// Paste into Firebase console > Firestore > Rules, or deploy with the Firebase CLI.
+// Status: written, NOT yet run in the Firebase emulator. See docs/firestore-rules-test.md.
+//
+// Layout these rules assume (see docs/LedgerFS-brief.md section 4):
+//   users/{uid}                              the person's own profile
+//   ledgers/{ledgerId}                       name, createdBy, settings
+//   ledgers/{ledgerId}/members/{uid}         role (owner | editor | viewer), restricted (list of section names)
+//   ledgers/{ledgerId}/{collection}/{docId}  the data; collection must be a known name below
+//   invites/{inviteId}                       kind (email | link), ledgerId, role, email (email invites only)
+//
+// Sections that can be denied per member (member.restricted):
+//   'accounts'    : accounts, entries, rules, reconciliations
+//   'investments' : portfolios, holdings, instruments, invDays
+// Always open to any member: categories, vehicles, services, meta.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function validRole(role) {
+      return role in ['owner', 'editor', 'viewer'];
+    }
+
+    function memberPath(ledgerId, uid) {
+      return /databases/$(database)/documents/ledgers/$(ledgerId)/members/$(uid);
+    }
+
+    function isMember(ledgerId) {
+      return signedIn() && exists(memberPath(ledgerId, request.auth.uid));
+    }
+
+    function roleOf(ledgerId) {
+      return get(memberPath(ledgerId, request.auth.uid)).data.role;
+    }
+
+    function isOwner(ledgerId) {
+      return isMember(ledgerId) && roleOf(ledgerId) == 'owner';
+    }
+
+    function canWrite(ledgerId) {
+      return isMember(ledgerId) && roleOf(ledgerId) in ['owner', 'editor'];
+    }
+
+    function restrictedSections(ledgerId) {
+      return get(memberPath(ledgerId, request.auth.uid)).data.get('restricted', []);
+    }
+
+    // Known data collections, and which section (if any) each belongs to.
+    function sectionAllowed(ledgerId, col) {
+      return (col in ['accounts', 'entries', 'rules', 'reconciliations']
+                && !('accounts' in restrictedSections(ledgerId)))
+          || (col in ['portfolios', 'holdings', 'instruments', 'invDays']
+                && !('investments' in restrictedSections(ledgerId)))
+          || col in ['categories', 'vehicles', 'services', 'meta'];
+    }
+
+    // A joining member must match an invite that names this ledger and the same role.
+    // Link invites: anyone signed in who has the link (the invite id is a long random token).
+    // Email invites: only the invited Google account, with a verified email.
+    function joinAllowed(ledgerId, uid) {
+      return request.auth.uid == uid
+          && request.resource.data.inviteId is string
+          && exists(/databases/$(database)/documents/invites/$(request.resource.data.inviteId))
+          && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteId)).data.ledgerId == ledgerId
+          && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteId)).data.role == request.resource.data.role
+          && (get(/databases/$(database)/documents/invites/$(request.resource.data.inviteId)).data.kind == 'link'
+              || (get(/databases/$(database)/documents/invites/$(request.resource.data.inviteId)).data.kind == 'email'
+                  && request.auth.token.email_verified == true
+                  && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteId)).data.email == request.auth.token.email));
+    }
+
+    // Each person's own profile. Only they can read or write it.
+    match /users/{uid} {
+      allow read, write: if request.auth.uid == uid;
+    }
+
+    match /ledgers/{ledgerId} {
+      // Read a ledger you belong to. There is no list rule, so ledgers are fetched by id
+      // (the picker reads the ids from users/{uid}, which the app maintains).
+      allow get: if isMember(ledgerId);
+
+      // Create a ledger only as yourself. The owner row is written next, in the same batch.
+      allow create: if signedIn()
+                    && request.resource.data.createdBy == request.auth.uid;
+
+      // Owners and editors can change the name and settings. createdBy never changes.
+      allow update: if canWrite(ledgerId)
+                    && request.resource.data.createdBy == resource.data.createdBy;
+
+      // Only owners can delete a ledger.
+      allow delete: if isOwner(ledgerId);
+
+      // Members (the subcollection rules below control who can change them).
+      match /members/{uid} {
+        allow get, list: if isMember(ledgerId);
+
+        // Owner adds or changes a member. The member's own join, through an invite.
+        // Or the creator becoming the first owner of a ledger they created.
+        allow create: if (isOwner(ledgerId) && validRole(request.resource.data.role))
+                      || (joinAllowed(ledgerId, uid) && validRole(request.resource.data.role))
+                      || (request.auth.uid == uid
+                          && request.resource.data.role == 'owner'
+                          && get(/databases/$(database)/documents/ledgers/$(ledgerId)).data.createdBy == uid
+                          && !exists(memberPath(ledgerId, uid)));
+
+        // Owner changes roles or restricted sections. Transfer ownership = add an owner, then optionally remove yourself.
+        allow update: if isOwner(ledgerId) && validRole(request.resource.data.role);
+
+        // Owner removes anyone; a member can remove themselves (leave).
+        // The app blocks removing the last owner. Rules cannot count owners cheaply.
+        allow delete: if isOwner(ledgerId) || request.auth.uid == uid;
+      }
+
+      // Data collections. Only known names are allowed; anything else is denied.
+      match /{col}/{docId} {
+        allow read: if isMember(ledgerId) && sectionAllowed(ledgerId, col);
+        allow write: if canWrite(ledgerId) && sectionAllowed(ledgerId, col);
+      }
+    }
+
+    // Invitations. Owners create and revoke; the invited person reads their own invite.
+    match /invites/{inviteId} {
+      allow get: if signedIn()
+                 && (resource.data.kind == 'link'
+                     || (resource.data.kind == 'email'
+                         && request.auth.token.email_verified == true
+                         && resource.data.email == request.auth.token.email));
+
+      // Owners can list the invites of a ledger they own (the query must filter by ledgerId).
+      allow list: if isOwner(resource.data.ledgerId);
+
+      allow create: if isOwner(request.resource.data.ledgerId)
+                    && validRole(request.resource.data.role)
+                    && request.resource.data.kind in ['email', 'link']
+                    && (request.resource.data.kind == 'link'
+                        || request.resource.data.email is string);
+
+      allow delete: if isOwner(resource.data.ledgerId);
+
+      // No updates: an invite is created, used by joining, and deleted.
+    }
+  }
+}
