@@ -1038,8 +1038,8 @@ const state = {
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
 let saving = false;
-const APP_VERSION = '0.4.5';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-28 12:05';
+const APP_VERSION = '0.4.6';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 12:15';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -1682,6 +1682,23 @@ async function saveToHandle(auto) {
   } finally { saving = false; render(); }
 }
 
+const BACKUP_EVERY_DAYS = 7;                      // remind when the last backup is older than this
+const CLEANUP_EVERY_MONTHS = 6;                   // remind to clean up old backups this often
+function daysSince(iso) { return iso ? (Date.now() - Date.parse(iso)) / 86400000 : Infinity; }
+function addMonthsStr(s, n) { const [y, m, d] = s.split('-').map(Number), t = new Date(y, m - 1 + n, d); return ymd(t.getFullYear(), t.getMonth() + 1, t.getDate()); }
+// What the reminder banner should say (signed in only), or null. Dates live in the ledger settings, so every device agrees.
+function reminderFor() {
+  const st = state.data.settings || {};
+  if (st.cleanupDue && todayStr() >= st.cleanupDue)
+    return { kind:'cleanup', text:'Six-monthly check: clean up old backups, keeping weekly for 3 months, monthly for 2 years, and one per year-end.' };
+  const d = daysSince(st.lastBackupAt);
+  if (d > BACKUP_EVERY_DAYS) return { kind:'backup', text: st.lastBackupAt ? 'Your last backup was ' + Math.floor(d) + ' days ago.' : 'You have no backup yet.' };
+  return null;
+}
+function cleanupDone() {
+  state.data.settings.cleanupDue = addMonthsStr(todayStr(), CLEANUP_EVERY_MONTHS);
+  changed();
+}
 function outName() {              // backups get the date and time in the name, so an older copy is never overwritten (test data keeps its own name)
   const t = new Date(), p2 = n => String(n).padStart(2, '0');
   const stamp = t.getFullYear() + '-' + p2(t.getMonth() + 1) + '-' + p2(t.getDate()) + '-' + p2(t.getHours()) + p2(t.getMinutes());
@@ -1716,6 +1733,9 @@ async function exportFile() {     // Safari / iPhone / iPad path: must run from 
   if (shared && !await confirmShared(NAME, savedAt)) { render(); return; }
   if (done) {
     state.data.savedAt = savedAt; state.baseSavedAt = savedAt; state.dirty = false; state.msg = null;
+    state.data.settings.lastBackupAt = savedAt;
+    if (!state.data.settings.cleanupDue) state.data.settings.cleanupDue = addMonthsStr(todayStr(), CLEANUP_EVERY_MONTHS);
+    if (cloudUid) changed();                       // the backup dates are saved to the cloud ledger too
     await persistDraft(); render();
   }
 }
@@ -2544,7 +2564,7 @@ function render() {
 
   // banner
   const b = $('banner'); b.innerHTML = '';
-  let text = null, cls = 'ok', withBtn = false;
+  let text = null, cls = 'ok', withBtn = false, reminder = null;
   if (state.newerDisk) { text = 'A newer version of ' + (state.fileName || PFILE) + ' was saved elsewhere (' + fmtTime(state.newerDisk) + '). You also have unsaved changes here.'; cls = 'warn'; }
   else if (state.msg) { text = state.msg; cls = state.msgKind; withBtn = state.msgKind === 'warn'; }
   else if (state.needsReconnect && (state.handle || state.dir)) { text = 'Tap Reconnect to load the latest from ' + (state.fileName || PFILE) + '.'; cls = 'warn'; }
@@ -2553,6 +2573,8 @@ function render() {
     if (FS && state.handle) text = 'Unsaved changes. Autosave in progress (' + state.fileName + ').';
     else if (FS) text = 'Unsaved changes stored in this browser only. Choose a save file to enable autosave.';
     else text = 'Unsaved changes (kept in this browser only' + (state.draftAt ? ', last edit ' + fmtTime(state.draftAt) : '') + '). Use ' + SAVE_LABEL + (TOUCH ? ', then save ' + outName() + ' to ' + locText() + ' and choose Replace.' : '.');
+  } else if (state.data && cloudUid && (reminder = reminderFor())) {
+    text = reminder.text; cls = 'warn'; withBtn = reminder.kind === 'backup';
   } else if (state.data) {
     text = cloudUid ? 'All changes saved to the cloud.' : state.baseSavedAt ? 'All changes saved' + (state.fileName ? ' to ' + state.fileName : '') + ' (' + fmtTime(state.baseSavedAt) + ')' + (state.shareConfirmedAt && state.shareConfirmedAt === state.baseSavedAt ? ', and you confirmed it went to ' + locText() : '') + '.' : 'No changes.';
   }
@@ -2566,6 +2588,9 @@ function render() {
       const btn = document.createElement('button'); btn.className = 'primary';
       btn.textContent = FS ? (state.handle ? 'Save now' : 'Choose folder') : SAVE_LABEL;
       btn.onclick = saveNow; b.appendChild(btn);
+    } else if (reminder && reminder.kind === 'cleanup') {
+      const btn = document.createElement('button'); btn.className = 'primary'; btn.textContent = 'Done';
+      btn.onclick = cleanupDone; b.appendChild(btn);
     } else if (!state.msg && state.needsReconnect && (state.handle || state.dir)) {
       const btn = document.createElement('button'); btn.className = 'primary';
       btn.textContent = 'Reconnect'; btn.onclick = reconnect; b.appendChild(btn);

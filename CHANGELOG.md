@@ -2,6 +2,12 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.4.6 (2026-11-28), backup reminders
+- **Backup reminder:** a banner appears when the last backup is more than 7 days old, or when there is none yet. Its button starts a backup.
+- **Cleanup reminder:** every 6 months a banner asks you to clean up old backups (weekly for 3 months, monthly for 2 years, one per year-end). Press Done to set the next one.
+- The dates are saved in the ledger settings, so every device shows the same reminders.
+- Reminders show when the app is open. The app cannot send notifications by itself.
+
 ## 0.4.5 (2026-11-28)
 - **Backup file names** include the date and time, for example `ledger-2026-11-28-1205.json`, so an older backup is never overwritten.
 
