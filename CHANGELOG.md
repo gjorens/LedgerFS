@@ -2,6 +2,11 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.3.1 (2026-11-28), sign-in on iPhone and iPad
+- **Sign-in changed:** the app now opens Google's own sign-in window and hands Firebase the result. The Firebase sign-in page is no longer used, because Safari blocks it on iPhone and iPad (the sign-in completed but the app didn't see it).
+- Needs `https://gjorens.github.io` under the Web client's Authorized JavaScript origins in Google Cloud.
+- Mac and iPhone use the same flow.
+
 ## 0.3.0 (2026-11-27), milestone 3, part 1: Google sign-in
 - **Sign-in:** a status line under the title shows whether you are signed in, with a Sign in with Google / Sign out button. Mac and computers use a pop-up; iPhone and iPad use a redirect. Error messages name the problem and the fix.
 - **Firebase** is connected for sign-in only (Auth, Google). No ledger data goes to Firebase in this version, and the file-based saving is unchanged.

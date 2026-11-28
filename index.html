@@ -999,6 +999,7 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://accounts.google.com/gsi/client"></script>
 <script>
 'use strict';
 const FS = ('showOpenFilePicker' in window) && ('showSaveFilePicker' in window);
@@ -1031,8 +1032,8 @@ const state = {
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
 let saving = false;
-const APP_VERSION = '0.3.0';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-27 22:08';
+const APP_VERSION = '0.3.1';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 09:44';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -1079,6 +1080,7 @@ let fbAuth = null, fbUser = null, fbError = null, fbChecked = false;
 function describeAuthError(e) {
   const code = (e && e.code) || 'unknown';
   if (code === 'auth/unauthorized-domain') return 'This address is not authorised for sign-in. In Firebase, go to Authentication > Settings > Authorized domains and add gjorens.github.io.';
+  if (code === 'auth/invalid-credential') return 'Firebase did not accept the Google sign-in. Check that Google is enabled under Authentication > Sign-in method, and that the Web client ID matches.';
   if (code === 'auth/operation-not-allowed') return 'Google sign-in is not turned on in Firebase (Authentication > Sign-in method).';
   if (code === 'auth/popup-blocked') return 'The browser blocked the sign-in window. Allow pop-ups for this site and try again.';
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'Sign-in was cancelled.';
@@ -1098,16 +1100,33 @@ function fbInit() {
     if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
     fbAuth = firebase.auth();
     fbAuth.onAuthStateChanged(u => { fbUser = u; fbChecked = true; if (u) fbError = null; renderAuth(); });
-    fbAuth.getRedirectResult().catch(e => { fbError = describeAuthError(e); fbChecked = true; renderAuth(); });
   } catch (e) { fbError = 'Sign-in could not start: ' + e.message; fbChecked = true; renderAuth(); }
 }
-async function signIn() {
+// Sign-in: Google's own window gives us a token, and Firebase accepts it. This avoids the
+// Firebase sign-in page, which Safari blocks on iPhone and iPad (0.3.1).
+const FB_GOOGLE_CLIENT_ID = '324227055203-2dblc4r9o66bmo5r3l4cavr15i3l9sk8.apps.googleusercontent.com';
+let gTokenClient = null;
+function signInFailed(text) { fbError = text; renderAuth(); }
+function signIn() {
   if (!fbAuth) return;
-  const provider = new firebase.auth.GoogleAuthProvider();
+  if (!window.google || !google.accounts || !google.accounts.oauth2) return signInFailed('Google sign-in could not load (check the internet connection, then reload).');
   try {
-    if (TOUCH) await fbAuth.signInWithRedirect(provider);     // iPhone and iPad: redirect, not a pop-up (see docs/sign-in-test.md)
-    else await fbAuth.signInWithPopup(provider);
-  } catch (e) { fbError = describeAuthError(e); renderAuth(); }
+    if (!gTokenClient) gTokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: FB_GOOGLE_CLIENT_ID,
+      scope: 'openid email profile',
+      callback: onGoogleToken,
+      error_callback: e => signInFailed('Google sign-in was cancelled or blocked (' + (e && e.type ? e.type : 'error') + '). Allow pop-ups for this site and try again.')
+    });
+    gTokenClient.requestAccessToken({ prompt: 'select_account' });
+  } catch (e) { signInFailed('Sign-in could not start: ' + e.message); }
+}
+async function onGoogleToken(resp) {
+  if (!resp || resp.error) return signInFailed('Google sign-in did not finish (' + ((resp && resp.error) || 'no reply') + '). Try again.');
+  try {
+    await fbAuth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(null, resp.access_token));
+    fbError = null;
+  } catch (e) { fbError = describeAuthError(e); }
+  renderAuth();
 }
 async function signOut() {
   if (!fbAuth) return;

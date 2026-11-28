@@ -16,14 +16,14 @@ Goal: confirm that Google sign-in works on each device you use, before any ledge
 
 ## Test 2: iPhone or iPad, Safari
 1. Open the LedgerFS address in **Safari**.
-2. Tap **Sign in with Google**. The page should go to Google's sign-in page and come back.
+2. Tap **Sign in with Google**. Google's sign-in window should open. Choose your account, then continue.
 3. Expected: **Signed in as <your email>.**
 4. Close Safari completely, reopen the address, and check that you are still signed in.
 
 ## Test 3: iPhone or iPad, Home Screen app
 1. In Safari, tap Share > **Add to Home Screen** and add LedgerFS. (The icon will still say myLedger until milestone 7.)
 2. Open it from the Home Screen.
-3. Tap **Sign in with Google**. Note what happens: does the sign-in complete and come back, or does it get stuck?
+3. Tap **Sign in with Google**. Note what happens: does the sign-in complete, or does it get stuck?
 4. Report the result (see below). This is the main risk the brief flagged.
 
 ## If something goes wrong
@@ -34,7 +34,8 @@ Copy the **exact line** shown below the title (it includes an error code such as
 | "not authorised for sign-in" | Add `gjorens.github.io` to Authorized domains. |
 | "Google sign-in is not turned on" | Turn on Google under Authentication > Sign-in method. |
 | "could not load" | Check the connection, then reload. |
-| "blocked the sign-in window" | Allow pop-ups for the site (Mac only). |
+| "blocked" or "cancelled" | Allow pop-ups for the site, then try again. |
+| "Firebase did not accept" | Check Authentication > Sign-in method > Google is enabled and the Web client ID matches. |
 | Anything else | Send me the exact text. |
 
 ## What to report
