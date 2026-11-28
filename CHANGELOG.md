@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.4.5 (2026-11-28)
+- **Backup file names** include the date and time, for example `ledger-2026-11-28-1205.json`, so an older backup is never overwritten.
+
 ## 0.4.4 (2026-11-28)
 - The status line says **All changes saved to the cloud** while signed in, instead of naming a file.
 
