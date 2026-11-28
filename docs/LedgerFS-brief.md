@@ -29,7 +29,7 @@ myLedger keeps everything in one in-memory object (`state.data`), calls `changed
 - Soft-deleted records stay as they are today (a `deleted` flag).
 - Security rules: a person can read and write a ledger's documents only if their uid is in that ledger's `memberUids`; only owners change members and roles; viewers can read only. Deploy the rules from the first milestone, not at the end.
 - Sharing: the owner types a family member's Google email; when that person signs in, the app shows the invitation to accept. A person who belongs to several ledgers picks one at sign-in.
-- Region: choose the Montréal region (`northamerica-northeast1`) so the data stays in Canada. The region cannot be changed later.
+- Region: choose the Toronto region (`northamerica-northeast2`) so the data stays in Canada. The region cannot be changed later.
 
 ## 5. Things to design carefully
 - **Reads and cost.** A live listener reads every matching document when the app opens. A ledger with years of entries could use a large part of the free daily read quota on each open. Load only the current and previous year of entries by default, and keep older years in an archive that is loaded on request. Check the current Firebase quotas and pricing when building; they may have changed.
@@ -52,7 +52,7 @@ How Firestore security works: Google encrypts the data in transit and at rest an
 9. Do not give legal advice; if a question comes up about what an institution allows to be stored, the owner should ask a professional.
 
 ## 6. Suggested milestones
-1. **Setup (done by the owner).** Create the Firebase project, add a web app, turn on Google sign-in and Firestore (Montréal), turn on two-step verification for the owning Google account, set a budget alert, and add `gjorens.github.io` to the authorized domains. The owner pastes the web app config into the chat. This is public by design; the security comes from the rules.
+1. **Setup (done by the owner).** Create the Firebase project, add a web app, turn on Google sign-in and Firestore (Toronto), turn on two-step verification for the owning Google account, set a budget alert (only on the Blaze plan; Spark has none), and add `gjorens.github.io` to the authorized domains. The owner pastes the web app config into the chat. This is public by design; the security comes from the rules.
 2. **Store interface** and the in-memory Store. The app runs on it, unchanged. All tests pass.
 3. **Sign-in and a single-user ledger** on Firestore, with the first security rules (section 5a) and import from a myLedger file. Test the iPhone and iPad sign-in here.
 4. **Live updates and changed-document writes.** Remove the old file code.

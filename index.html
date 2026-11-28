@@ -285,6 +285,7 @@
 <main>
   <div class="top">
     <h1>myLedger <small id="ver"></small> <span class="badge" id="profBadge" hidden>TEST DATA</span></h1>
+    <div class="small" id="authRow" style="margin:0 0 8px"><span id="authLine">Connecting to sign-in…</span> <button type="button" id="authBtn" style="font-size:.85rem" hidden></button></div>
     <div class="filebar">
       <button id="btnSave" class="primary" hidden>Save file</button>
       <button id="btnFile" class="icon" type="button" title="File actions: open, choose folder, new ledger, archive" aria-label="File actions"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></button>
@@ -996,6 +997,8 @@
   </form>
 </dialog>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
 'use strict';
 const FS = ('showOpenFilePicker' in window) && ('showSaveFilePicker' in window);
@@ -1028,8 +1031,8 @@ const state = {
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
 let saving = false;
-const APP_VERSION = '0.2.1';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-27 21:33';
+const APP_VERSION = '0.3.0';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-27 22:08';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -1067,6 +1070,49 @@ function persistDraft() {
   if (!state.data) return Promise.resolve();
   state.draftAt = new Date().toISOString();
   return kvSet('draft', { data: state.data, dirty: state.dirty, baseSavedAt: state.baseSavedAt, fileName: state.fileName, draftAt: state.draftAt, isTest: PROFILE === 'test' });
+}
+
+/* ---------- Sign-in (Firebase Auth, Google). 0.3.0: sign-in only; no ledger data goes to Firebase yet ---------- */
+// This config is public by design: the Firestore security rules, not this config, protect the data.
+const FB_CONFIG = { apiKey:'AIzaSyCZnGKcjz_D8Q7Ayd5-3Dp8a9Rc7_-9CCw', authDomain:'ledgerfs.firebaseapp.com', projectId:'ledgerfs', storageBucket:'ledgerfs.firebasestorage.app', messagingSenderId:'324227055203', appId:'1:324227055203:web:643e2ae86d2ad3eec08256' };
+let fbAuth = null, fbUser = null, fbError = null, fbChecked = false;
+function describeAuthError(e) {
+  const code = (e && e.code) || 'unknown';
+  if (code === 'auth/unauthorized-domain') return 'This address is not authorised for sign-in. In Firebase, go to Authentication > Settings > Authorized domains and add gjorens.github.io.';
+  if (code === 'auth/operation-not-allowed') return 'Google sign-in is not turned on in Firebase (Authentication > Sign-in method).';
+  if (code === 'auth/popup-blocked') return 'The browser blocked the sign-in window. Allow pop-ups for this site and try again.';
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'Sign-in was cancelled.';
+  return 'Sign-in failed (' + code + '): ' + ((e && e.message) || 'no details');
+}
+function renderAuth() {
+  const line = $('authLine'), btn = $('authBtn');
+  if (!line || !btn) return;
+  if (fbUser) { line.textContent = 'Signed in as ' + (fbUser.email || fbUser.displayName || 'a Google account') + '.'; btn.textContent = 'Sign out'; btn.onclick = signOut; btn.hidden = false; }
+  else if (fbError) { line.textContent = fbError; btn.textContent = 'Sign in with Google'; btn.onclick = signIn; btn.hidden = !fbAuth; }
+  else if (!fbChecked) { line.textContent = 'Connecting to sign-in…'; btn.hidden = true; }
+  else { line.textContent = 'Not signed in.'; btn.textContent = 'Sign in with Google'; btn.onclick = signIn; btn.hidden = false; }
+}
+function fbInit() {
+  try {
+    if (!window.firebase || !firebase.auth) { fbError = 'Sign-in could not load (check the internet connection, then reload).'; fbChecked = true; renderAuth(); return; }
+    if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
+    fbAuth = firebase.auth();
+    fbAuth.onAuthStateChanged(u => { fbUser = u; fbChecked = true; if (u) fbError = null; renderAuth(); });
+    fbAuth.getRedirectResult().catch(e => { fbError = describeAuthError(e); fbChecked = true; renderAuth(); });
+  } catch (e) { fbError = 'Sign-in could not start: ' + e.message; fbChecked = true; renderAuth(); }
+}
+async function signIn() {
+  if (!fbAuth) return;
+  const provider = new firebase.auth.GoogleAuthProvider();
+  try {
+    if (TOUCH) await fbAuth.signInWithRedirect(provider);     // iPhone and iPad: redirect, not a pop-up (see docs/sign-in-test.md)
+    else await fbAuth.signInWithPopup(provider);
+  } catch (e) { fbError = describeAuthError(e); renderAuth(); }
+}
+async function signOut() {
+  if (!fbAuth) return;
+  try { await fbAuth.signOut(); fbError = null; } catch (e) { fbError = describeAuthError(e); }
+  renderAuth();
 }
 
 /* ---------- Dates (all transaction dates are plain YYYY-MM-DD strings) ---------- */
@@ -4570,6 +4616,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 
+fbInit();   // sign-in status on the main screen
 (async () => {
   if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (e) {} }
   const draft = await kvGet('draft');

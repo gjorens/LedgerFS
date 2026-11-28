@@ -2,6 +2,12 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.3.0 (2026-11-27), milestone 3, part 1: Google sign-in
+- **Sign-in:** a status line under the title shows whether you are signed in, with a Sign in with Google / Sign out button. Mac and computers use a pop-up; iPhone and iPad use a redirect. Error messages name the problem and the fix.
+- **Firebase** is connected for sign-in only (Auth, Google). No ledger data goes to Firebase in this version, and the file-based saving is unchanged.
+- The Firebase SDK loads from Google's servers (gstatic.com). If that is blocked, the status line says so.
+- Test steps for each device are in `docs/sign-in-test.md`.
+
 ## 0.2.1 (2026-11-27)
 - **Version on the main screen:** the header shows the version and build time in readable type (for example "v0.2.1 · built 2026-11-27 21:40"), so it can be checked on an iPhone or iPad. Before, the build time appeared only as a hover tooltip.
 

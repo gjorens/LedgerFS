@@ -36,10 +36,15 @@ def check(name, ok, detail=''):
         failures.append(name)
 
 
+FAILED_URLS = []
+
+
 def open_app(page, url):
     errors = []
     page.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
-    page.on('console', lambda m: errors.append('console: ' + m.text) if m.type == 'error' else None)
+    page.on('requestfailed', lambda r: FAILED_URLS.append(r.url))
+    page.on('console', lambda m: errors.append('console: ' + m.text)
+            if m.type == 'error' and not (m.text.startswith('Failed to load resource') and FAILED_URLS) else None)
     page.goto(url)
     page.wait_for_load_state('load')
     return errors
@@ -119,7 +124,12 @@ with sync_playwright() as p:
         page2.close()
         new_page.close()
 
-    check('no console or page errors', not errors, '; '.join(errors[:5]))
+    # sign-in status line (Firebase SDK comes from gstatic.com; that host may be unreachable from a test machine)
+    line = page.locator('#authLine').inner_text()
+    check('sign-in status line is shown', len(line) > 0, repr(line))
+    if any('gstatic.com' in u for u in FAILED_URLS):
+        print('NOTE  Firebase SDK could not be downloaded from gstatic.com here; sign-in status says: ' + line)
+    check('no JavaScript errors and no other console errors', not errors, '; '.join(errors[:5]))
     browser.close()
 
 print()
