@@ -1,0 +1,20 @@
+# LedgerFS version history
+
+Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
+
+## 0.2.1 (2026-11-27)
+- **Version on the main screen:** the header shows the version and build time in readable type (for example "v0.2.1 · built 2026-11-27 21:40"), so it can be checked on an iPhone or iPad. Before, the build time appeared only as a hover tooltip.
+
+## 0.2.0 (2026-11-27), milestone 2: the Store
+- **Store interface** added (`Store.open`, `importAll`, `exportAll`, `commit`, `onRemoteChange`). All ledger data passes through it; the screens still work on `state.data` exactly as before.
+- **In-memory backend** keeps the data as documents: one per entry, rule, account, vehicle, service, portfolio, holding, reconciliation, instrument and investment day; one `meta` document for settings, categories and archives. Unknown top-level keys are kept, not dropped.
+- **Changed documents only:** each change compares the new data with the last copy and writes only the documents that differ, in batches of at most 500. Removing an early entry does not rewrite the entries after it (positions are kept stable).
+- **Storage names renamed** to start with `ledgerfs.` (localStorage keys and the IndexedDB name), because GitHub Pages gives all of the owner's apps one origin and myLedger uses the same names. LedgerFS starts with no saved draft or preferences from myLedger.
+- Header shows 0.2.0. Nothing else visible has changed: the first screen is pixel-identical to v4.88 (checked in Chrome).
+- Tests added: `tests/store.test.js` (12 unit tests, run with `node --test tests/`) and `tests/browser-test.py` (Playwright checks in Chrome; see DESIGN.md section 12).
+
+### Known limits in 0.2.0
+- Saving still goes through the file code from myLedger (file handles, Save buttons, autosave, polling). It is removed in milestone 4.
+- Failed writes are not retried yet (milestone 3).
+- The service worker and manifest are still myLedger's (`sw.js` cache name `myledger-cache`, the same app name). "Reload app" unregisters every service worker on the origin, which would also remove myLedger's offline copy. Fix in milestone 7, before the PWA is installed next to myLedger.
+- Empty per-portfolio day maps are not stored (the app treats a missing map the same as an empty one).
