@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.5.4 (2026-11-28)
+- **Viewers** see a View only banner. A change a viewer tries to make is refused with a message that says why, and the ledger is reloaded from the cloud so the refused change disappears.
+
 ## 0.5.3 (2026-11-28)
 - The join prompt for an invite link shows the Google account that will join.
 
