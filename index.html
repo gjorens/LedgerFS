@@ -1048,8 +1048,8 @@ const state = {
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
 let saving = false;
-const APP_VERSION = '0.5.1';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-28 12:30';
+const APP_VERSION = '0.5.2';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 12:40';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -1744,6 +1744,7 @@ async function openSharing() {
   $('shareDlg').showModal();
   await drawSharing();
 }
+let shareLastLink = '';                    // the most recent invite link, shown until the dialog closes
 async function drawSharing() {
   const body = $('shareBody');
   body.textContent = 'Loading…';
@@ -1819,9 +1820,10 @@ async function drawSharing() {
       await shareInviteEmail(email.value, emailRole.value);
     }) } })));
     const linkRole = shEl('select', {}, ...SHARE_ROLES.map(r => shEl('option', { value:r, text:r, selected: r === 'viewer' })));
-    const linkOut = shEl('input', { readonly:true, className:'share-link', value:'' });
+    // the link is kept outside the dialog, so it is still shown after the window redraws
+    const linkOut = shEl('input', { readonly:true, className:'share-link', value: shareLastLink || '', placeholder:'The link appears here', on:{ focus: ev => ev.target.select() } });
     wrap.push(shEl('div', { className:'row' }, linkRole, shEl('button', { type:'button', text:'Create invite link', on:{ click: act(async () => {
-      linkOut.value = await shareInviteLink(linkRole.value);
+      shareLastLink = await shareInviteLink(linkRole.value);
     }) } }), linkOut));
     if (d.invites.length) {
       wrap.push(shEl('h4', { text:'Open invitations' }));
