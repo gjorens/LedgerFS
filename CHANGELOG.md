@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.7.17 (2026-11-29)
+- Fix: a section the owner hides from a person (Accounts or Investments) now shows a notice instead of its data, and the change applies at once without reopening the app.
+
 ## 0.7.16 (2026-11-29)
 - Fix: accepting an invitation again (after the member row exists) no longer fails with "Missing or insufficient permissions"; it opens the shared ledger.
 
