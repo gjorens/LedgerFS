@@ -1048,8 +1048,8 @@ const state = {
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
 let saving = false;
-const APP_VERSION = '0.6.1';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-28 21:05';
+const APP_VERSION = '0.6.2';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 21:00';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -2129,7 +2129,6 @@ async function loadNewerDisk() {
   state.dirty = false; state.newerDisk = null; state.newerData = null; adopt(d);
 }
 function keepMine() { state.ignoreDisk = state.newerDisk; state.newerDisk = null; state.newerData = null; render(); }
-setInterval(() => { if (document.visibilityState === 'visible' && FS && state.handle) refreshFromFile(); }, 45000);
 
 async function fileInDir(dir) {         // this data set's file in a folder: the standard name first, then a sensible look-alike (e.g. "ledger-test (1).json")
   try { return await dir.getFileHandle(PFILE); } catch (e) { if (e.name !== 'NotFoundError') throw e; }
@@ -5039,11 +5038,8 @@ $('btnShare').onclick = openSharing;
 $('shareClose').onclick = () => $('shareDlg').close();
 
 /* ---------- Safety nets ---------- */
-function flush() { persistDraft(); if (FS && state.handle && state.dirty) saveToHandle(true); }
-setInterval(() => { if (document.visibilityState === 'visible' && state.dirty && FS && state.handle) saveToHandle(true); }, 30000);
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') flush(); else refreshFromFile();
-});
+function flush() { persistDraft(); }               // the browser draft; cloud changes are saved as they are made
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 window.addEventListener('pagehide', flush);
 window.addEventListener('blur', flush);
 window.addEventListener('beforeunload', ev => { if (state.dirty && !state.switching) { ev.preventDefault(); ev.returnValue = ''; } });
@@ -5061,13 +5057,7 @@ fbInit();   // sign-in status on the main screen
     state.data = migrate(draft.data); Store.importAll(state.data).catch(e => console.error('Store import failed', e)); state.dirty = !!draft.dirty; state.baseSavedAt = draft.baseSavedAt || null;
     state.fileName = draft.fileName || null; state.draftAt = draft.draftAt || null; setTest(!!draft.isTest);
   }
-  if (FS) {
-    const h = await kvGet('handle'); if (h) { state.handle = h; state.fileName = h.name; }
-    const dir = await kvGet('dir'); if (dir) { state.dir = dir; state.dirLabel = lsGet('ledgerfs.dirLabel') || dir.name; }
-    if (!state.handle && state.dir) await findInDir(false);
-  }
   render();
-  await refreshFromFile();
 })();
 </script>
 </body>

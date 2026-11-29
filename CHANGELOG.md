@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.6.2 (2026-11-28), cleanup step 1 of 3
+- Removed the file timers (30-second auto-save and 45-second refresh), the file refresh when the page is shown, and the saved-folder restore at startup. The browser draft is still kept.
+
 ## 0.6.1 (2026-11-28)
 - The Settings and file menus are no longer full-width on a computer; they match the other dialogs. Phones stay full width.
 
