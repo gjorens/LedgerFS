@@ -33,9 +33,9 @@ async def main():
         await pg.evaluate("() => { state.unlocked.add('accounts'); render(); openSettings(); window.dispatchEvent(new Event('blur')); }")
         print('4b Window loses focus with Settings open -> window closed, locked:', await pg.evaluate("() => ({settingsOpen: $('settingsDlg').open, lockShown: !!document.querySelector('#viewPage .lockbox')})"))
         # 5 Forgot with OK (hook returns true): PIN removed, sign-out attempted
-        await pg.evaluate("() => { globalThis.__askHook = () => Promise.resolve(true); state.data.settings.pin = {salt:'s',hash:'h',tabs:['accounts']}; render(); }")
-        await pg.click('#viewPage .lockbox button:has-text("Forgot the PIN?")'); await pg.wait_for_timeout(300)
-        print('5 Forgot with OK -> PIN removed:', await pg.evaluate("() => !state.data.settings.pin"))
+        await pg.evaluate("() => { globalThis.__askHook = () => Promise.resolve(true); state.data.settings.pin = {salt:'s',hash:'h',tabs:['accounts']}; render(); openSettings(); $('pinForgotBtn').hidden = false; [...document.querySelectorAll('#settingsDlg details')].forEach(d => d.open = d.querySelector('summary').textContent.trim() === 'Privacy lock'); }")
+        await pg.click('#pinForgotBtn'); await pg.wait_for_timeout(300)
+        print('5 Forgot with OK -> PIN removed, Settings closed:', await pg.evaluate("() => ({pinGone: !state.data.settings.pin, settingsOpen: $('settingsDlg').open})"))
         print('errors:', errs)
         await b.close()
 asyncio.run(main())

@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.7.9 (2026-11-28)
+- Forgot the PIN? closes every open window (such as Settings) when it signs the device out.
+
 ## 0.7.8 (2026-11-28)
 - Privacy lock relocks when the browser window loses focus, which is what happens on a Mac when you switch to another app. The page stays visible, so the earlier hidden-page check did not fire.
 
