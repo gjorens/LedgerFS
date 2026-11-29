@@ -198,7 +198,7 @@
   .touch .ritem { padding:6px 0; }
   .touch .rule { padding:6px 0; }
   dialog.wide { width:min(560px, calc(100% - 24px)); }
-  #settingsDlg, #fileDlg { width:calc(100% - 24px); max-width:none; }
+  #settingsDlg, #fileDlg { width:min(560px, calc(100% - 24px)); max-width:none; }
   #settingsDlg .shead, #fileDlg .shead { display:flex; align-items:center; justify-content:space-between; position:sticky; top:-16px; background:var(--bg); margin:-4px 0 6px; padding:4px 0; z-index:1; }
   #settingsDlg .shead h3, #fileDlg .shead h3 { margin:0; }
   #sX, #fX { font-size:22px; line-height:1; padding:2px 12px; }
@@ -1048,8 +1048,8 @@ const state = {
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
 let saving = false;
-const APP_VERSION = '0.6.0';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-28 21:00';
+const APP_VERSION = '0.6.1';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 21:05';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };

@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.6.1 (2026-11-28)
+- The Settings and file menus are no longer full-width on a computer; they match the other dialogs. Phones stay full width.
+
 ## 0.6.0 (2026-11-28), milestone 7: LedgerFS name and service worker
 - The app is named **LedgerFS** everywhere: header, page title, dialogs, About, and the Home Screen name in the manifest.
 - The service worker cache is named `ledgerfs-cache`, so it no longer shares a name with the old myLedger app on the same site.
