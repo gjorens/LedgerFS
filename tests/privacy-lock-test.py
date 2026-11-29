@@ -14,6 +14,9 @@ async def main():
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_timeout(600)
         await pg.evaluate(SETUP, ['accounts']); await pg.wait_for_timeout(200)
+        await pg.evaluate("() => { openSettings(); }")
+        print('0 Accounts is offered in the lock settings:', await pg.evaluate("() => [...document.querySelectorAll('#pinTabs input')].map(i => i.value).includes('accounts')"))
+        await pg.evaluate("() => closeDialogs()")
         r = await pg.evaluate("() => ({lockShown: !!document.querySelector('#viewPage .lockbox'), acctPaneHidden: $('acctPane').hidden})")
         print('1 Accounts locked -> lock screen, account screen hidden:', r)
         # 2 Forgot, then Cancel
