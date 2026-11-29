@@ -428,10 +428,9 @@
   <div class="shead"><h3>File</h3><button type="button" id="fX" aria-label="Close" title="Close">×</button></div>
 
   <details class="sset" open>
-    <summary>Open and save</summary>
-    <div class="boxhead">Where your ledger file is kept</div>
-    <div id="sWhere" style="margin-bottom:6px; font-weight:600"></div>
-    <div class="filebar"><button id="sOpenFile" class="primary" type="button">Open a file…</button><button id="btnAny" class="mini" hidden title="Use this if your ledger file is greyed out in the file list">Open any file…</button></div>
+    <summary>Backup and restore</summary>
+    <p class="small" style="margin:0 0 6px">Your ledger lives in the cloud and every change is saved there. A backup is a copy you keep safe. Restoring replaces the cloud ledger with a backup file, after a confirmation.</p>
+    <div class="filebar"><button id="sBackup" class="primary" type="button">Back up now…</button><button id="sOpenFile" type="button">Restore from a backup…</button><button id="btnAny" class="mini" hidden title="Use this if the backup file is greyed out in the file list">Restore from any file…</button></div>
   </details>
 
   <details class="sset">
@@ -1043,8 +1042,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.7.0';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-28 21:40';
+const APP_VERSION = '0.7.1';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 21:45';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -2325,9 +2324,6 @@ function fitDialogs() {                     // iPhone / iPad: while the keyboard
 }
 if (window.visualViewport) { visualViewport.addEventListener('resize', fitDialogs); visualViewport.addEventListener('scroll', fitDialogs); }
 
-function whereText() {                    // the last file opened on this device, if any
-  return state.fileName ? 'Last opened: ' + state.fileName : 'No file opened yet';
-}
 function modeText() {
   return 'Use ' + SAVE_LABEL + ' to update your file (' + PFILE + '). ' + (TOUCH
     ? 'Pick the folder in the Files sheet, for example iCloud Drive \u203a LedgerFS, and choose Replace.'
@@ -2585,7 +2581,6 @@ function renderArchiveView() {
 
 function fillFile() {
   fillArchive();
-  $('sWhere').textContent = whereText();
 }
 function fillSettings() {
   renderCatSettings(); renderPinSettings();
@@ -2622,6 +2617,7 @@ $('sX').addEventListener('click', () => $('settingsDlg').close());
 document.querySelectorAll('#settingsDlg details.sset, #fileDlg details.sset').forEach(d => d.addEventListener('toggle', () => { if (d.open) d.closest('dialog').querySelectorAll('details.sset').forEach(o => { if (o !== d) o.open = false; }); }));   // one section open at a time
 $('sNewLedger').addEventListener('click', startNewLedger);
 $('sOpenFile').addEventListener('click', async () => { $('fileDlg').close(); await openFile(); });
+$('sBackup').addEventListener('click', async () => { $('fileDlg').close(); await exportFile(); });
 
 function render() {
   if ($('settingsDlg').open) fillSettings();

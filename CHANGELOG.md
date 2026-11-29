@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.7.1 (2026-11-28)
+- The File menu section is "Backup and restore": Back up now (download or share) and Restore from a backup. The old file-location text is gone.
+
 ## 0.7.0 (2026-11-28), cleanup steps 2 and 3 of 3
 - Removed the folder and file-handle code (choose a folder, use a single file, autosave to a file, reconnect, newer-file prompts, and the saved file handle). The cloud ledger is the only copy; backups are downloads or share sheets.
 - The File menu has no folder or location settings. Archives are downloaded or shared, and their message no longer tells you to save the ledger file.
