@@ -2,6 +2,10 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## Unreleased
+- Tests: `tests/firestore-rules/` holds the 37 Firestore rules cases from `docs/firestore-rules-test.md` (run against the emulator with `npm test`). The app version is unchanged.
+- `.gitignore` keeps `node_modules` out of git.
+
 ## 0.7.13 (2026-11-28)
 - Docs: removed three older files from `docs/` (file-sharing-design.md, myLedger-CHANGELOG.md, sign-in-test.md). They are in git history.
 - Docs: removed the old myLedger readme from `docs/` (it is in git history). The repository README.md replaces it.

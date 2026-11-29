@@ -7,6 +7,14 @@ Status: `firestore.rules` is written but has **not been run** in the Firebase em
 - Three accounts (fake uids and emails are fine in the emulator): **owner**, **editor** (email invite), **viewer** (link invite), and **stranger** (signed in, not a member).
 - Create the ledger in two writes, not one batch: first `ledgers/L1` with `createdBy: owner`, then `ledgers/L1/members/owner` with role `owner`. A batch cannot see the ledger it creates, so the owner row would be refused.
 
+## How to run it (on the Mac)
+1. In Terminal, go to the project folder and start the emulator: `firebase emulators:start --only firestore`. Leave the window open.
+2. Open a second Terminal window, go to `tests/firestore-rules` inside the project folder, and run `npm install` (first time only).
+3. Run `npm test`. Each case prints `ok` or `not ok`. A failing case shows the expected and actual result.
+4. Paste any failing case names into chat. The script covers all 37 cases above, with the same numbers.
+
+Notes on the script: case 32 is run as a member who is an editor, because an owner writing a member doc is the normal path and is allowed. Case 35 expects denial because Firestore list rules must be provable for the whole query; if it fails, the rule is too loose and needs fixing, not the test.
+
 ## Cases (expected result in brackets)
 
 ### Ledger and membership
