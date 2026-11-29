@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.7.11 (2026-11-28)
+- About 5 mm of clear space at the top of the page, so the top line is not blurred on iPad.
+
 ## 0.7.10 (2026-11-28)
 - Accounts is offered in Privacy lock's "Tabs to lock" list. Before, it was never listed, so it could not be locked (0.7.7 only fixed the locking itself). After updating, tick Accounts and save the lock.
 

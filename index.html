@@ -19,7 +19,7 @@
   :root[data-theme="dark"] { --bg:#16161a; --fg:#ececf1; --muted:#9a9aa6; --line:#44444e; --accent:#5aa2ff; --warn-bg:#3a2e0a; --warn-fg:#ffd98a; --ok-bg:#12301b; --ok-fg:#9be3b0; --card:#202026; --btn:#2b2f3a; --btn-bd:#4b5160; --btn-fg:#e4e7ef; --btn-hv:#363b49; --ico:#b9c3d8; --tab:#243a5a; --tab-bd:#7fa3d9; --tab-on-bd:#a9c8f5; --dng-bg:#3a2223; --dng-bd:#7a4545; --dng-fg:#ff9a92; --ok-ico:#7ad9a0; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.3 -apple-system, system-ui, sans-serif; }
-  main { max-width:920px; margin:0 auto; padding:10px 12px; }
+  main { max-width:920px; margin:0 auto; padding:calc(10px + 5mm) 12px 10px; }   /* 5 mm clear space at the top, below iPad's blurred status area */
   h1 { font-size:1.3rem; margin:0 0 2px; }
   h1 small { font-size:.8rem; font-weight:600; color:var(--muted); margin-left:6px; white-space:nowrap; }   /* version and build time: readable on the main screen for testing */
   .small { color:var(--muted); font-size:.85rem; margin-bottom:6px; }
@@ -1071,8 +1071,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.7.10';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-28 23:00';
+const APP_VERSION = '0.7.11';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 23:05';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
