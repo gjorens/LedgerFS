@@ -263,3 +263,14 @@ Data v7: `holdings[{id,accountId,symbol,shares,cur,avgCost,cost}]` and `instrume
 ## 12a. Testing LedgerFS
 - `node --test tests/`: Store unit tests. They read the Store block from `index.html`, so they test the shipped code.
 - `python3 tests/browser-test.py file:///.../index.html [file:///.../baseline/index.html] [screenshot-dir]`: loads the sample ledger through the file picker in Chrome and checks the Store against the screens, the one-document writes, the New item form, a reload, and (with the baseline URL) a pixel comparison of the first screen. Needs Playwright and Chrome.
+
+## 17. Icons in instructions (help text)
+
+Whenever the help text names a button by its icon, show the icon the way the button looks, not as a bare glyph or a word:
+
+- **Copy the real button:** a small tonal chip with the same outline, corner radius, background and icon colour as the button in the app. The primary "+ New item" button keeps its blue chip with a white icon.
+- **Size:** about three-quarters of the real button (about 25 x 21 px, icon 12 px), so it reads as a button inside a line of text.
+- **Alignment:** the bottom edge of the chip sits on the text baseline, level with the bottom of lowercase letters such as c, r and e (`vertical-align: baseline`).
+- **Markup:** `<span class="kicon">` wrapping the icon's `<svg class="ico">` (`kicon primary` for the blue button). The CSS for these is in the style block of `index.html`, next to `button.icon`, and the icon paths are in `ICONS`.
+- **Wording:** write "press [icon]" with no icon name after it. Name the icon only where the reader needs to tell two similar icons apart.
+- **Scope:** every help text and instruction that names a button by its icon (recurring items, the Accounts pencil and + buttons, the Investments pages and any later page) uses this design.

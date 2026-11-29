@@ -38,7 +38,7 @@
   button.mini { padding:2px 7px; font-size:.82rem; }
   button.icon { padding:3px 7px; line-height:0; }
   /* the help's icons: a three-quarter copy of the real button, with its outline and shading */
-  .kicon { display:inline-flex; align-items:center; justify-content:center; vertical-align:-4px; width:25px; height:21px; border:1px solid var(--btn-bd); border-radius:7px; background:var(--btn); color:var(--ico); line-height:0; }
+  .kicon { display:inline-flex; align-items:center; justify-content:center; vertical-align:baseline; width:25px; height:21px; border:1px solid var(--btn-bd); border-radius:7px; background:var(--btn); color:var(--ico); line-height:0; }
   .kicon.primary { background:var(--accent); border-color:var(--tab-on-bd); color:#fff; }
   .kicon .ico { width:12px; height:12px; }
   .ico { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
@@ -1061,8 +1061,8 @@ const state = {
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
 let saving = false;
-const APP_VERSION = '0.6.6';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-28 21:27';
+const APP_VERSION = '0.6.7';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 21:30';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
