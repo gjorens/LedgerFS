@@ -2,6 +2,12 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.7.2 (2026-11-28)
+- One backup button: File > Back up now. The header Back up button and the yellow backup banner are gone.
+- A thin yellow strip reminds you when a backup is due (no button).
+- Sharing moved from the header into Settings > Backup and sharing.
+- Settings > Backup and sharing sets how often to remind you (every day, week, two weeks, month, or never). It is saved in the ledger, so every device agrees.
+
 ## 0.7.1 (2026-11-28)
 - The File menu section is "Backup and restore": Back up now (download or share) and Restore from a backup. The old file-location text is gone.
 

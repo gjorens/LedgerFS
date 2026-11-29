@@ -27,6 +27,7 @@
   .banner.warn { background:var(--warn-bg); color:var(--warn-fg); }
   .banner.ok { background:var(--ok-bg); color:var(--ok-fg); }
   .banner.err { background:#fde2e2; color:#7a1212; }
+  .banner.thin { padding:3px 10px; font-size:.85rem; margin:4px 0; }   /* a reminder strip, e.g. a backup due */
   button { font:inherit; padding:6px 12px; border-radius:9px; border:1px solid var(--btn-bd); background:var(--btn); color:var(--btn-fg); cursor:pointer; }
   button:hover { background:var(--btn-hv); }
   button.primary { background:var(--accent); color:#fff; border-color:var(--tab-on-bd); }
@@ -298,8 +299,6 @@
     <h1>LedgerFS <small id="ver"></small> <span class="badge" id="profBadge" hidden>TEST DATA</span></h1>
     <div class="small" id="authRow" style="margin:0 0 8px"><span id="authLine">Connecting to sign-in…</span> <button type="button" id="authBtn" style="font-size:.85rem" hidden></button></div>
     <div class="filebar">
-      <button id="btnSave" class="primary" hidden>Save file</button>
-      <button id="btnShare" type="button" hidden>Sharing</button>
       <button id="btnFile" class="icon" type="button" title="File actions: open, choose folder, new ledger, archive" aria-label="File actions"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></button>
       <button id="btnGear" class="icon" type="button" title="Settings" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </div>
@@ -459,8 +458,17 @@
 <dialog id="settingsDlg" class="wide" style="max-height:90vh; overflow:auto">
   <div class="shead"><h3>Settings</h3><button type="button" id="sX" aria-label="Close settings" title="Close">×</button></div>
 
-
   <details class="sset" open>
+    <summary>Backup and sharing</summary>
+    <div style="margin-top:8px"><label class="lbl" for="sBackupEvery">Remind me to back up</label>
+      <select id="sBackupEvery"><option value="1">Every day</option><option value="7">Every week</option><option value="14">Every two weeks</option><option value="30">Every month</option><option value="0">Never</option></select>
+      <p class="small" style="margin:4px 0 0" id="sBackupInfo"></p>
+      <p class="small" style="margin:4px 0 0">Back up from the file icon, Back up now. The reminder setting is kept in the ledger, so every device agrees.</p></div>
+    <div style="margin-top:10px"><button id="sShare" type="button" hidden>Sharing…</button>
+      <p class="small" style="margin:4px 0 0">Invite people by email or link, and choose what they can see or change.</p></div>
+  </details>
+
+  <details class="sset">
     <summary>Display</summary>
     <div style="margin-top:8px"><label class="lbl" for="sTheme">Appearance (this device only)</label><select id="sTheme"><option value="">Default (follow the device)</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
     <label style="display:flex; gap:8px; align-items:flex-start; margin-top:8px; cursor:pointer"><input type="checkbox" id="sShowDel" style="width:24px; height:24px; min-width:24px; margin:0; accent-color:var(--accent)"><span>Show deleted entries in the transaction list and in search<br><span class="small">Deleted entries stay in the file so they can be restored. Turn this on to see them (struck through, with a restore button). They never count toward balances either way.</span></span></label>
@@ -1042,8 +1050,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.7.1';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-28 21:45';
+const APP_VERSION = '0.7.2';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 21:55';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -1100,7 +1108,7 @@ function renderAuth() {
   const line = $('authLine'), btn = $('authBtn');
   if (!line || !btn) return;
   document.body.classList.toggle('signed-out', !fbUser);   // no ledger is shown until someone signs in
-  if ($('btnShare')) $('btnShare').hidden = !fbUser;
+  if ($('sShare')) $('sShare').hidden = !fbUser;
   const viewerNote = fbUser && cloudRole === 'viewer' ? ' You can view this ledger but not change it.' : '';
   if (fbUser) { line.textContent = 'Signed in as ' + (fbUser.email || fbUser.displayName || 'a Google account') + '.' + viewerNote + (cloudErr ? ' ' + cloudErr + '.' : ''); btn.textContent = 'Sign out'; btn.onclick = signOut; btn.hidden = false; }
   else if (fbError) { line.textContent = fbError; btn.textContent = 'Sign in with Google'; btn.onclick = signIn; btn.hidden = !fbAuth; }
@@ -1835,7 +1843,7 @@ async function drawSharing() {
 const EDIT_WORDS = /new|save|add|edit|delete|remove|reconcile|archive|import|replace|apply|create|record|mark|split|transfer|clear|reset|restore|update|rename|post|change|confirm|yes|done|tick/i;
 const isViewer = () => !!(cloudUid && cloudRole === 'viewer');
 const VIEW_ONLY = 'View only: you can look at this ledger, but you cannot change it.';
-function viewerTarget(el) { return el && !el.closest('#askDlg, #shareDlg, #authRow, #btnShare, #btnFile, #btnGear'); }
+function viewerTarget(el) { return el && !el.closest('#askDlg, #shareDlg, #authRow, #sShare, #btnFile, #btnGear'); }
 function applyViewerLock() {
   const view = isViewer();
   document.querySelectorAll('button').forEach(b => {
@@ -1901,7 +1909,8 @@ function changed() {
 
 /* ---------- Saving: the cloud ledger saves every change; backups are downloads or share sheets ---------- */
 
-const BACKUP_EVERY_DAYS = 7;                      // remind when the last backup is older than this
+const BACKUP_EVERY_DAYS = 7;                      // default: remind when the last backup is older than this (Settings > Backup and sharing)
+function backupEvery() { const v = state.data && state.data.settings ? state.data.settings.backupEvery : undefined; return v === undefined || v === null ? BACKUP_EVERY_DAYS : Number(v); }
 const CLEANUP_EVERY_MONTHS = 6;                   // remind to clean up old backups this often
 function daysSince(iso) { return iso ? (Date.now() - Date.parse(iso)) / 86400000 : Infinity; }
 function addMonthsStr(s, n) { const [y, m, d] = s.split('-').map(Number), t = new Date(y, m - 1 + n, d); return ymd(t.getFullYear(), t.getMonth() + 1, t.getDate()); }
@@ -1910,8 +1919,8 @@ function reminderFor() {
   const st = state.data.settings || {};
   if (st.cleanupDue && todayStr() >= st.cleanupDue)
     return { kind:'cleanup', text:'Six-monthly check: clean up old backups, keeping weekly for 3 months, monthly for 2 years, and one per year-end.' };
-  const d = daysSince(st.lastBackupAt);
-  if (d > BACKUP_EVERY_DAYS) return { kind:'backup', text: st.lastBackupAt ? 'Your last backup was ' + Math.floor(d) + ' days ago.' : 'You have no backup yet.' };
+  const every = backupEvery(), d = daysSince(st.lastBackupAt);
+  if (every > 0 && d > every) return { kind:'backup', text: st.lastBackupAt ? 'Backup due: your last backup was ' + Math.floor(d) + ' days ago.' : 'Backup due: you have no backup yet.' };
   return null;
 }
 function cleanupDone() {
@@ -2399,6 +2408,7 @@ function applyTheme() {                    // '' = follow the device's light / d
   if (t === 'light' || t === 'dark') r.setAttribute('data-theme', t); else r.removeAttribute('data-theme');
 }
 $('sTheme').addEventListener('change', ev => { lsSet(THEME_KEY, ev.target.value); applyTheme(); });
+$('sBackupEvery').addEventListener('change', ev => { if (!state.data) return; state.data.settings.backupEvery = Number(ev.target.value); changed(); render(); });
 $('sShowDel').addEventListener('change', ev => { if (!state.data) return; state.data.settings.showDeleted = ev.target.checked; changed(); });
 $('sCatAdd').addEventListener('click', addCategory);
 $('sCatNew').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addCategory(); } });
@@ -2585,6 +2595,9 @@ function fillFile() {
 function fillSettings() {
   renderCatSettings(); renderPinSettings();
   $('sShowDel').checked = !!(state.data && state.data.settings.showDeleted);
+  $('sBackupEvery').value = String(backupEvery());
+  const lb = state.data && state.data.settings.lastBackupAt;
+  $('sBackupInfo').textContent = lb ? 'Last backup: ' + fmtTime(lb) + '.' : 'No backup yet.';
   $('sTheme').value = lsGet(THEME_KEY) === 'light' || lsGet(THEME_KEY) === 'dark' ? lsGet(THEME_KEY) : '';
   $('aboutVer').textContent = 'version ' + APP_VERSION + ' \u00b7 built ' + APP_BUILD;
   $('aboutData').textContent = (PROFILE === 'test' ? 'Test data is open (orange stripe).' : 'Your ledger is open.') + (state.fileName ? ' File: ' + state.fileName + '.' : '');
@@ -2623,8 +2636,6 @@ function render() {
   if ($('settingsDlg').open) fillSettings();
   if ($('fileDlg').open) fillFile();
   $('btnAny').hidden = !TOUCH;
-  $('btnSave').hidden = !state.data;
-  $('btnSave').textContent = SAVE_LABEL;
 
   // banner
   const b = $('banner'); b.innerHTML = '';
@@ -2636,12 +2647,12 @@ function render() {
   } else if (state.data && cloudUid && cloudRole === 'viewer') {
     text = 'View only: you can look at this ledger, but your changes will not be saved.'; cls = 'warn';
   } else if (state.data && cloudUid && (reminder = reminderFor())) {
-    text = reminder.text; cls = 'warn'; withBtn = reminder.kind === 'backup';
+    text = reminder.text; cls = 'warn thin';
   } else if (state.data) {
     text = cloudUid ? 'All changes saved to the cloud.' : state.baseSavedAt ? 'All changes saved' + (state.fileName ? ' to ' + state.fileName : '') + ' (' + fmtTime(state.baseSavedAt) + ')' + (state.shareConfirmedAt && state.shareConfirmedAt === state.baseSavedAt ? ', and you confirmed it went to ' + locText() : '') + '.' : 'No changes.';
   }
   if (text) {
-    b.className = 'banner ' + cls;
+    b.className = 'banner ' + cls;   // 'thin' is a reminder strip
     const s = document.createElement('span'); s.textContent = text; b.appendChild(s);
     if (withBtn) {
       const btn = document.createElement('button'); btn.className = 'primary';
@@ -4821,8 +4832,7 @@ async function removeChange(id, from) {
 }
 
 $('btnAny').onclick = async () => { $('fileDlg').close(); await openAnyFile(); };
-$('btnSave').onclick = saveNow;
-$('btnShare').onclick = openSharing;
+$('sShare').onclick = () => { $('settingsDlg').close(); openSharing(); };
 $('shareClose').onclick = () => $('shareDlg').close();
 
 /* ---------- Safety nets ---------- */
