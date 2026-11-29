@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.7.19 (2026-11-29)
+- Fix: when the owner removes you from a shared ledger, the app switches to another ledger you belong to (or your own) at once, instead of keeping the old data on screen.
+
 ## 0.7.18 (2026-11-29)
 - Fix: Sharing no longer fails with "Missing or insufficient permissions" after you leave a shared ledger. Leaving removes it from your list of ledgers, and Sharing skips any ledger it cannot read.
 

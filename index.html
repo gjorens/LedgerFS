@@ -1078,8 +1078,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.7.18';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-29 16:14';
+const APP_VERSION = '0.7.19';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-29 16:20';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -1677,7 +1677,10 @@ function watchMember(db, ledgerId, uid) {
     const d = snap.data(), restricted = (d.restricted || []).join(',');
     if (d.role === cloudRole && restricted === cloudRestricted.join(',')) return;      // nothing changed for me
     cloudOpen(fbAuth.currentUser, ledgerId).catch(e => cloudFailed('Could not refresh the ledger', e));
-  }, () => { /* permission changes show up in the listener above; other errors are shown by the live listener */ });
+  }, err => {
+    // Removed from the ledger: Firestore reports that as a permission error on this row, not as a deleted row. Open another ledger.
+    if (err && err.code === 'permission-denied') cloudOpen(fbAuth.currentUser).catch(e => cloudFailed('Could not open another ledger', e));
+  });
 }
 // A page the owner has hidden from this person: says so instead of showing the data.
 function sectionHidden(id) {
