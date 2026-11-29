@@ -4,6 +4,8 @@ Source: myLedger v4.39, a single-file `index.html` (vanilla JS, no build step, n
 
 How to use this file: paste it into the other project and say which sections to apply. Code is shown with `APP` placeholders (app name, file name, data type). Replace `state.data` and the `render()` function with your own. The patterns do not depend on ledger or accounting logic.
 
+> **Status (LedgerFS, 0.7.13):** this guide describes the file-saving version of myLedger, which is what the other app still uses. LedgerFS itself is cloud-only now (Firestore, Google sign-in, sharing); the file-handle and folder sections (2.1, 2.3 to 2.5, 3) do not apply to it. For the cloud version and how to convert a file-saving app, read `docs/FIREBASE-CONVERSION.md`. The UI, testing, and gotchas sections (6 to 12) still apply to both.
+
 Contents
 1. Architecture and conventions
 2. Opening and saving files (the important part)
