@@ -1071,8 +1071,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.7.6';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-28 22:30';
+const APP_VERSION = '0.7.7';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 22:45';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -2799,9 +2799,9 @@ function renderLock(box, v) {
   if (!TOUCH) setTimeout(() => i.focus(), 50);
 }
 function closeDialogs() { document.querySelectorAll('dialog[open]').forEach(d => d.close()); }   // an open window can show locked data, so sleep and background close it
-function relockAll() { if (!state.unlocked.size) return; state.unlocked.clear(); if (state.data && isLocked(curView())) render(); }
+function relockAll(withWindows) { if (withWindows) closeDialogs(); if (!state.unlocked.size) return; state.unlocked.clear(); if (state.data && isLocked(curView())) render(); }
 ['pointerdown', 'keydown'].forEach(e => document.addEventListener(e, () => { state.lastAct = Date.now(); }, true));
-setInterval(() => { if (state.unlocked.size && Date.now() - state.lastAct > 5 * 60000 && !document.querySelector('dialog[open]')) relockAll(); }, 20000);
+setInterval(() => { if (state.unlocked.size && Date.now() - state.lastAct > 5 * 60000) relockAll(true); }, 20000);   // typing or clicking in a window counts as use, so an open window is no reason to skip it
 document.addEventListener('visibilitychange', () => { if (document.hidden) { closeDialogs(); relockAll(); } });   // sleep or switching away always locks, even with a window open
 
 /* settings: choose the PIN and the tabs it covers */
@@ -2844,8 +2844,10 @@ function applyView() {
   const sel = $('viewSel');
   if (!sel.options.length) for (const x of VIEWS) { const o = document.createElement('option'); o.value = x.id; o.textContent = x.label; sel.appendChild(o); }
   sel.value = id;
-  $('acctPane').hidden = !acc; $('acctOnly').hidden = !acc; $('acctBtns').hidden = !acc; $('viewPage').hidden = acc;
-  if (!acc) renderViewPage(v);
+  const lockedAcc = acc && isLocked(id);                       // the Accounts page can be locked too: its screen is replaced by the PIN box
+  $('acctPane').hidden = !acc || lockedAcc; $('acctOnly').hidden = !acc || lockedAcc; $('acctBtns').hidden = !acc || lockedAcc; $('viewPage').hidden = acc && !lockedAcc;
+  if (lockedAcc) { $('viewPage').innerHTML = ''; renderLock($('viewPage'), v); }
+  else if (!acc) renderViewPage(v);
 }
 $('viewSel').addEventListener('change', ev => setView(ev.target.value));
 

@@ -281,3 +281,9 @@ Whenever the help text names a button by its icon, show the icon the way the but
 - The file-system code is gone: no folder choice, no saved file handle, no reconnect or newer-file prompt, and no autosave to a file. `FS` no longer exists.
 - Saving is the cloud ledger (every change is written to Firestore). Backups are downloads or share sheets (`exportFile`), and restore is Open a file, which replaces the cloud ledger after a confirmation (`fileInput` > `adopt` > `confirmCloudReplace`).
 - The browser draft in IndexedDB is kept only as a safety copy; on sign-in the cloud ledger replaces it.
+
+## 19. Privacy lock (0.7.7)
+- Any tab can be locked, including Accounts (the Accounts screen is replaced by the PIN box).
+- Hiding the page (sleep, switching away) closes open windows and relocks at once. The five-minute idle relock also closes windows.
+- Forgot the PIN? removes the lock for everyone sharing the ledger, saves that, and signs the device out. Cancel changes nothing.
+- `tests/privacy-lock-test.py` checks these paths in a headless browser.

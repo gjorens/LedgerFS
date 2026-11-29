@@ -2,6 +2,10 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.7.7 (2026-11-28)
+- Privacy lock: the Accounts page can be locked too. Before, choosing Accounts in the lock list did not hide it.
+- The five-minute idle lock also closes open windows, and is no longer skipped while a window is open.
+
 ## 0.7.6 (2026-11-28)
 - Docs: `docs/FIREBASE-CONVERSION.md` records what the move from a saved file to Firebase involved, with a checklist for converting another app.
 - Privacy lock: sleeping the device or switching away locks the locked tabs even with a window open, and closes that window.
