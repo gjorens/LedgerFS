@@ -2,6 +2,10 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.7.12 (2026-11-28)
+- Holdings: the USD to CAD rate is fetched from Frankfurter once a day, with an Update exchange rate button. A rate from the holdings file is kept until you update.
+- Without any rate, the page warns that USD values are approximate, instead of using 1.40 silently.
+
 ## 0.7.11 (2026-11-28)
 - About 5 mm of clear space at the top of the page, so the top line is not blurred on iPad.
 

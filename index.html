@@ -611,6 +611,12 @@
         <li><b>Categories</b>: add, rename and set the type of each category.</li>
         <li><b>About LedgerFS</b>: the version, and <b>Reload app</b>, which gets the latest version. Your ledger is kept.</li>
       </ul>
+      <h4>Investments: exchange rate</h4>
+      <ul>
+        <li>Holdings values in US dollars use a USD to CAD rate. LedgerFS fetches the daily reference rate from Frankfurter (a public service) once a day when you open Holdings. The date is shown under the holdings.</li>
+        <li><b>Update exchange rate</b> fetches it now. If your holdings file has its own rate, that rate is kept until you press the button.</li>
+        <li>Until a rate is known, the page warns that USD values are approximate, because the app uses a placeholder of 1.40.</li>
+      </ul>
       <h4>Test data</h4>
       <ul><li>To practise safely, use a separate test Google account and a test backup file (ledger-test.json). The file is marked as test data inside itself, so the app shows an orange stripe and a TEST DATA tag. Restoring any file replaces the cloud ledger, so do this only on the test account.</li></ul>
     </div>
@@ -1071,8 +1077,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.7.11';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-28 23:05';
+const APP_VERSION = '0.7.12';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 23:10';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -3960,7 +3966,29 @@ const INV_TAB_KEY = 'ledgerfs.invTab';
 const DIV_KNOWN = { ENB:[3, 6, 9, 12], BMO:[2, 5, 8, 11], FTS:[3, 6, 9, 12], TXF:[3, 6, 9, 12], ZWU:[1, 4, 7, 10], DKL:[2, 5, 8, 11], FLVC:[1, 4, 7, 10], TRP:[1, 4, 7, 10], TRP_CA:[1, 4, 7, 10] };   // payment months taken from the owner's dividend sheet
 const normNum = s => String(s || '').replace(/\D/g, '');
 const symBase = s => String(s || '').split(':')[0];
-const fxRate = () => Number(state.data.settings.usdcad) > 0 ? Number(state.data.settings.usdcad) : 1.4;
+const fxRate = () => Number(state.data.settings.usdcad) > 0 ? Number(state.data.settings.usdcad) : 1.4;   // 1.40 is only a placeholder until a rate is known (see fxKnown)
+const fxKnown = () => Number(state.data && state.data.settings.usdcad) > 0;
+// The rate comes from the holdings file (settings.usdcadSource 'file', kept as an override) or from Frankfurter (source 'live', refreshed once a day).
+const fxFromFile = st => st.usdcadSource === 'file' || (!st.usdcadSource && Number(st.usdcad) > 0);
+async function fetchUsdCad() {                // Frankfurter's current address first, then the older one; null if neither answers
+  const urls = ['https://api.frankfurter.dev/v1/latest?base=USD&symbols=CAD', 'https://api.frankfurter.app/latest?from=USD&to=CAD'];
+  for (const u of urls) {
+    try { const r = await fetch(u, { cache:'no-store' }); if (!r.ok) continue; const j = await r.json(); const rate = Number(j.rates && j.rates.CAD); if (rate > 0 && j.date) return { rate, date: j.date }; }
+    catch (e) { /* try the next address */ }
+  }
+  return null;
+}
+async function refreshUsdCad(manual) {       // manual: the button; otherwise at most once a day, and never over a rate taken from a file
+  if (!state.data || isViewer()) return false;
+  const st = state.data.settings;
+  if (!manual && (fxFromFile(st) || st.usdcadCheckedAt === todayStr())) return false;
+  st.usdcadCheckedAt = todayStr();
+  const got = await fetchUsdCad();
+  if (!got) { changed(); if (manual) setMsg('Could not get the exchange rate (no connection, or the rate service is blocked). Holdings keep the last rate.', 'warn'); return false; }
+  st.usdcad = got.rate; st.usdcadAsOf = got.date; st.usdcadSource = 'live';
+  changed(); if (manual) setMsg('Exchange rate updated: 1 USD = ' + got.rate + ' CAD (' + fmtShort(got.date) + ').', 'ok');
+  return true;
+}
 const curRate = c => c === 'USD' ? fxRate() : 1;
 const instOf = sym => state.data.instruments[sym] || {};
 const holdValue = h => r2(h.shares * (instOf(h.symbol).price || 0) * curRate(h.cur));       // in CAD
@@ -4036,7 +4064,7 @@ function holdApply(files, opt, targetPfId) {
   }
   if (opt.prices) for (const P of files) {
     for (const r of P.rows) { const o = d.instruments[r.sym] || (d.instruments[r.sym] = {}); Object.assign(o, { name:r.name || o.name, cur:r.cur, cls:r.cls, sector:r.sector }); if (r.price !== null) { o.price = r.price; o.priceDate = P.asOf || todayStr(); } if (r.yld !== null) o.yld = r.yld; }
-    if (P.fx) { d.settings.usdcad = P.fx; d.settings.usdcadAsOf = P.asOf || todayStr(); }
+    if (P.fx) { d.settings.usdcad = P.fx; d.settings.usdcadAsOf = P.asOf || todayStr(); d.settings.usdcadSource = 'file'; }
   }
   return { made, touched, plan };
 }
@@ -4095,6 +4123,7 @@ $('holdForm').addEventListener('submit', async ev => {
 });
 
 function renderHoldings(box, S) {
+  if (!isViewer()) refreshUsdCad(false);      // a daily check of the USD to CAD rate (not run over a rate taken from a file)
   const d = state.data, groups = [];
   for (const p of S.pfs) for (const a of p.accounts || []) { const hs = acctHoldings(a); if (hs.length) groups.push({ p, a, hs }); }
   const imp = mk('button', 'primary', 'Import holdings (CSV)'); imp.type = 'button'; imp.onclick = openHoldImport; const bar = mk('div'); bar.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap; margin:6px 0'; bar.appendChild(imp); box.appendChild(bar);
@@ -4133,7 +4162,10 @@ function renderHoldings(box, S) {
     if (PHONE) ft.appendChild(mk('td', 'num', Math.round(sv).toLocaleString())); else { ft.appendChild(mk('td')); ft.appendChild(mk('td', 'num', cadFmt(sv))); ft.appendChild(mk('td')); ft.appendChild(mk('td', 'num', cadFmt(si))); ft.appendChild(mk('td')); }
     tb.appendChild(ft); t.appendChild(tb); box.appendChild(t);
   }
-  box.appendChild(mk('div', 'small', 'Values use the prices from your last import (and 1 USD = ' + fxRate() + ' CAD' + (d.settings.usdcadAsOf ? ', ' + fmtShort(d.settings.usdcadAsOf) : '') + '). ' + (PHONE ? 'Tap a position to set its dividend months and amount.' : 'Click a symbol’s dividend settings under the Dividends tab.')));
+  const fst = d.settings;
+  const fxTxt = fxKnown() ? '1 USD = ' + fxRate() + ' CAD (' + (fxFromFile(fst) ? 'from your file' : 'live rate') + (fst.usdcadAsOf ? ', ' + fmtShort(fst.usdcadAsOf) : '') + ')' : '1 USD = 1.40 CAD (placeholder: no exchange rate yet, so USD values are only approximate)';
+  box.appendChild(mk('div', 'small', 'Values use the prices from your last import and ' + fxTxt + '. ' + (PHONE ? 'Tap a position to set its dividend months and amount.' : 'Click a symbol’s dividend settings under the Dividends tab.')));
+  const fxRow = mk('div', 'filebar'); const fxb = mk('button', '', 'Update exchange rate'); fxb.type = 'button'; fxb.onclick = () => refreshUsdCad(true); fxb.disabled = isViewer(); fxRow.appendChild(fxb); box.appendChild(fxRow);
 }
 async function editShares(h) {
   const t = await askText({}, 'Number of shares of ' + symBase(h.symbol) + ':', String(h.shares)); if (t === null) return;

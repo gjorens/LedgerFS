@@ -287,3 +287,11 @@ Whenever the help text names a button by its icon, show the icon the way the but
 - Hiding the page (sleep, switching away on a phone) and the window losing focus (switching apps on a Mac) close open windows and relock at once. The idle check runs every 20 seconds and relocks after 5 minutes without input. The five-minute idle relock also closes windows.
 - Forgot the PIN? removes the lock for everyone sharing the ledger, saves that, and signs the device out. Cancel changes nothing.
 - `tests/privacy-lock-test.py` checks these paths in a headless browser.
+
+## 20. Holdings: USD to CAD rate (0.7.12)
+- Source order: a rate imported from the holdings file (`usdcadSource` 'file') is kept as an override. Otherwise the app fetches Frankfurter's daily reference rate (`usdcadSource` 'live', `usdcadAsOf` the rate date).
+- The fetch runs at most once a day (`usdcadCheckedAt`), only when Holdings is shown and the person is not a viewer. A failed fetch keeps the last rate. The manual button always fetches.
+- Frankfurter addresses: `api.frankfurter.dev/v1/latest` first, `api.frankfurter.app/latest` as the fallback. Both were chosen because they answer from a browser (checked in the earlier price test).
+- The 1.40 value is a placeholder only; the page says so until a real rate is known.
+- `tests/fx-rate-test.py` checks the success, file-override, manual and failure paths in a headless browser.
+
