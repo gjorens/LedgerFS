@@ -332,7 +332,17 @@
     <div class="boxhead outer">Tools</div>
     <details class="card" id="recur">
       <summary>Recurring items</summary>
-      <p class="small" style="margin:8px 0 6px">Recurring items are created with <b>+ New item</b> by choosing a repeat. The amount is an estimate. When the biller tells you the real amount, press <b>Edit</b> on that month's projected row to confirm it (it then shows in bold). If you know the amount will change from a certain date, use the calendar icon (<b>Change amount from a date</b>). To correct a mistake in the item itself, use its pencil. If the first date was in the past, those occurrences show as Due so you can post or skip them.</p>
+      <details class="small" style="margin:8px 0 6px">
+        <summary>How recurring items work</summary>
+        <ul class="small" style="margin:6px 0 4px 18px; padding:0">
+          <li>Create one with <b>+ New item</b> by choosing a repeat.</li>
+          <li>The amount is an estimate.</li>
+          <li>When the biller tells you the real amount, press <b>Edit</b> on that month's projected row to confirm it. It then shows in bold.</li>
+          <li>If you know the amount will change from a certain date, use the calendar icon (<b>Change amount from a date</b>).</li>
+          <li>To correct a mistake in the item itself, use its pencil.</li>
+          <li>If the first date was in the past, those occurrences show as <b>Due</b> so you can post or skip them.</li>
+        </ul>
+      </details>
       <div id="ruleList"></div>
     </details>
 
@@ -1048,7 +1058,7 @@ const state = {
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
 let saving = false;
-const APP_VERSION = '0.6.2';            // bump this and APP_BUILD each time the file changes
+const APP_VERSION = '0.6.3';            // bump this and APP_BUILD each time the file changes
 const APP_BUILD = '2026-11-28 21:00';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
