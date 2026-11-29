@@ -1,6 +1,6 @@
-// myLedger service worker: lets the app open with no connection.
+// LedgerFS service worker: lets the app open with no connection.
 // Network first (so a new version is picked up as soon as you are online), cached copy as the fallback.
-const CACHE = 'myledger-cache';
+const CACHE = 'ledgerfs-cache';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

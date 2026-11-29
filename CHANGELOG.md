@@ -2,6 +2,13 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.6.0 (2026-11-28), milestone 7: LedgerFS name and service worker
+- The app is named **LedgerFS** everywhere: header, page title, dialogs, About, and the Home Screen name in the manifest.
+- The service worker cache is named `ledgerfs-cache`, so it no longer shares a name with the old myLedger app on the same site.
+- **Reload app** now clears only LedgerFS's own worker and cache, not other apps on the site.
+- Archive files still use the type `myLedger-archive`, so older archive files still open.
+- On an iPhone, the Home Screen name changes only after you remove the old icon and add the app again.
+
 ## 0.5.5 (2026-11-28), view only for viewers
 - Viewers see edit buttons (New item, Save, Edit, Delete, Reconcile and similar) disabled and marked View only. Checkboxes are disabled too. A click on one is stopped with a message, so no change is attempted.
 - Navigation, search, Back up, Sharing and Settings still work for viewers.

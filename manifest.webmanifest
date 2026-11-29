@@ -1,6 +1,6 @@
 {
-  "name": "myLedger",
-  "short_name": "myLedger",
+  "name": "LedgerFS",
+  "short_name": "LedgerFS",
   "description": "Personal bank-transaction ledger",
   "start_url": "./",
   "scope": "./",

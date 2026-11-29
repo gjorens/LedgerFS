@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>myLedger</title>
+<title>LedgerFS</title>
 <meta name="theme-color" content="#1f3a8f">
 <script>try { var _t = localStorage.getItem('ledgerfs.theme'); if (_t === 'light' || _t === 'dark') document.documentElement.setAttribute('data-theme', _t); } catch (e) { /* default */ }</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="myLedger">
+<meta name="apple-mobile-web-app-title" content="LedgerFS">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -291,7 +291,7 @@
 <body>
 <main>
   <div class="top">
-    <h1>myLedger <small id="ver"></small> <span class="badge" id="profBadge" hidden>TEST DATA</span></h1>
+    <h1>LedgerFS <small id="ver"></small> <span class="badge" id="profBadge" hidden>TEST DATA</span></h1>
     <div class="small" id="authRow" style="margin:0 0 8px"><span id="authLine">Connecting to sign-in…</span> <button type="button" id="authBtn" style="font-size:.85rem" hidden></button></div>
     <div class="filebar">
       <button id="btnSave" class="primary" hidden>Save file</button>
@@ -422,7 +422,7 @@
     <div id="sFsBlock" hidden>
       <p class="small" style="margin:0 0 6px">Choose the folder where your ledger lives: iCloud Drive, Dropbox, OneDrive or any other folder on this computer. The app saves <b id="sFileName">ledger.json</b> inside it and autosaves there. To make a new folder, type a name below first; it is created inside the folder you pick.</p>
       <label class="lbl" for="sNewFolder">New folder name (optional)</label>
-      <input id="sNewFolder" type="text" maxlength="60" autocomplete="off" placeholder="e.g. myLedger">
+      <input id="sNewFolder" type="text" maxlength="60" autocomplete="off" placeholder="e.g. LedgerFS">
       <div class="filebar" style="margin:8px 0 0">
         <button id="sChooseFolder" class="primary" type="button">Choose folder…</button>
         <button id="sChooseFile" type="button">Use a single file instead…</button>
@@ -432,7 +432,7 @@
     <div id="sManualBlock" hidden>
       <p class="small" style="margin:0 0 6px" id="sManualText"></p>
       <label class="lbl" for="sLoc">Where I keep my ledger file (this device only)</label>
-      <input id="sLoc" type="text" maxlength="80" autocomplete="off" placeholder="e.g. iCloud Drive &rsaquo; myLedger">
+      <input id="sLoc" type="text" maxlength="80" autocomplete="off" placeholder="e.g. iCloud Drive &rsaquo; LedgerFS">
       <p class="small" style="margin:4px 0 0">Used only in the reminders shown when you save. The app cannot see where your phone puts a saved file, so it asks you to confirm. This is kept on this device, not in the ledger file, so each device can name its own folder.</p>
     </div>
   </details>
@@ -500,8 +500,8 @@
 
 
   <details class="sset">
-    <summary>About myLedger</summary>
-    <div style="margin-top:8px"><b>myLedger</b> <span id="aboutVer"></span></div>
+    <summary>About LedgerFS</summary>
+    <div style="margin-top:8px"><b>LedgerFS</b> <span id="aboutVer"></span></div>
     <div class="small" id="aboutData" style="margin:4px 0 0"></div>
     <div class="small" id="aboutMode" style="margin:4px 0 0"></div>
     <div style="margin-top:8px"><button type="button" id="btnReload">Reload app (get the latest version)</button></div>
@@ -557,7 +557,7 @@
       <ul>
         <li><b>Chrome or Edge on a Mac:</b> use the file icon at the top to choose a folder. The app then autosaves to it every 30 seconds and when you leave the page. If it asks you to <b>Reconnect</b> after a restart, tap it once.</li>
         <li><b>Brave on a Mac</b> (and other browsers that cannot write to a folder): <b>Save file</b> downloads the file to your Downloads folder, and you open the file from your ledger folder with <b>Open a file</b>. The optional Mac Automator folder action moves the download into your iCloud folder for you and keeps dated backups.</li>
-        <li><b>One folder on a Mac:</b> pick one ledger folder and use it everywhere. The app itself does not know about the Automator script, but the script copies files to the one folder written inside it (for example iCloud Drive &rsaquo; myLedger). If you use the script, open and save in that same folder, or you may open an old copy. Saving straight into a folder from Chrome or Edge bypasses the script, so those saves get no dated backups. If you only use Chrome or Edge you do not need the script, but then nothing makes dated backups for you.</li>
+        <li><b>One folder on a Mac:</b> pick one ledger folder and use it everywhere. The app itself does not know about the Automator script, but the script copies files to the one folder written inside it (for example iCloud Drive &rsaquo; LedgerFS). If you use the script, open and save in that same folder, or you may open an old copy. Saving straight into a folder from Chrome or Edge bypasses the script, so those saves get no dated backups. If you only use Chrome or Edge you do not need the script, but then nothing makes dated backups for you.</li>
         <li><b>Safari, iPhone and iPad:</b> press <b>Save file</b> (or <b>Save to Files</b>) after making changes, choose the folder, and choose Replace. Use the file icon, then <b>Open a file</b>, to load your ledger on another device.</li>
         <li>An unsaved-changes banner shows when there is anything not yet saved. A safety copy is also kept inside the browser.</li>
         <li>Use the same version of the app on all your devices, and open the latest file before you start entering items.</li>
@@ -595,7 +595,7 @@
 </dialog>
 
 <dialog id="askDlg">
-  <h3 style="margin:0 0 8px">myLedger</h3>
+  <h3 style="margin:0 0 8px">LedgerFS</h3>
   <p id="askMsg" style="white-space:pre-line; margin:0 0 14px; line-height:1.45"></p>
   <input id="askIn" type="text" maxlength="60" autocomplete="off" hidden style="margin:0 0 14px">
   <div style="display:flex; justify-content:flex-end; gap:10px"><button type="button" id="askNo">Cancel</button><button type="button" id="askOk" class="primary">OK</button></div>
@@ -1033,7 +1033,7 @@ function setTest(on) {                                      // orange stripe + T
   PROFILE = on ? 'test' : 'main'; PFILE = PROFILES[PROFILE].file;
   if (document.body) document.body.classList.toggle('test', !!on);
   const b = document.getElementById('profBadge'); if (b) b.hidden = !on;
-  document.title = on ? 'myLedger (test)' : 'myLedger';
+  document.title = on ? 'LedgerFS (test)' : 'LedgerFS';
 }
 const $ = id => document.getElementById(id);
 const DATA_VERSION = 7;               // 7 adds holdings and instruments (positions and dividends); 6 added portfolios, invDays and invStart (Investments page); 5 added vehicles, serviceItems and services (Autos page)
@@ -1048,8 +1048,8 @@ const state = {
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
 let saving = false;
-const APP_VERSION = '0.5.5';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-28 13:00';
+const APP_VERSION = '0.6.0';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 21:00';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -1183,7 +1183,7 @@ const valid = d => d && typeof d === 'object' && Array.isArray(d.records) && (Ar
 function fileProblem(d) {
   if (d && d.type === 'myLedger-archive') return 'That is an archive file, not your ledger. Open it from the file icon \u203a Archive old data \u203a View an archive.';
   if (!valid(d)) return 'That file is not a ledger file.';
-  if ((d.version || 1) > DATA_VERSION) return 'That file was saved by a newer version of myLedger. Reload this page to update, then try again.';
+  if ((d.version || 1) > DATA_VERSION) return 'That file was saved by a newer version of LedgerFS. Reload this page to update, then try again.';
   return null;
 }
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
@@ -1402,7 +1402,7 @@ function computeProjected(startCents) {
 
 // STORE-BEGIN
 /* ---------- Store: the only code that decides how ledger data is kept ----------
-   The screens keep working on state.data, one object exactly as in myLedger. The Store splits that
+   The screens keep working on state.data, one object exactly as in LedgerFS. The Store splits that
    object into documents, finds the documents that differ from the last copy it saw, and hands only
    those to its backend. Milestone 2: the backend keeps the documents in memory (nothing is saved yet).
 
@@ -2071,7 +2071,7 @@ async function confirmDiscard() {
   return !state.dirty || await ask({ok:'Discard changes',danger:1}, 'You have unsaved changes. Opening a file will replace them. Continue?');
 }
 const ACCEPT = '.json,.txt,application/json,text/plain';
-// Signed in, opening a file replaces the ledger in the cloud (the one-time import from myLedger).
+// Signed in, opening a file replaces the ledger in the cloud (the one-time import from LedgerFS).
 async function confirmCloudReplace(name) {
   return ask({ ok:'Replace the cloud ledger', danger:1 }, 'Replace the ledger in the cloud with "' + name + '"?\n\nEverything in the cloud ledger is replaced. Back up the cloud ledger first (File > Save) if it has data you want to keep.');
 }
@@ -2485,7 +2485,7 @@ function modeText() {
     ? 'Saving to ' + whereText() + '. Autosaves every 30 s and when you leave the page.'
     : 'No save location yet. Use the file icon at the top to choose a folder.';
   return 'Use ' + SAVE_LABEL + ' to update your file (' + PFILE + '). ' + (TOUCH
-    ? 'Pick the folder in the Files sheet, for example iCloud Drive \u203a myLedger, and choose Replace.'
+    ? 'Pick the folder in the Files sheet, for example iCloud Drive \u203a LedgerFS, and choose Replace.'
     : 'It is saved to your Downloads folder: move it to your iCloud folder and replace the old copy.');
 }
 
@@ -2805,8 +2805,9 @@ $('avClose').addEventListener('click', () => $('archDlg').close());
 $('btnReload').addEventListener('click', async () => {      // for the home-screen app, which has no refresh button
   if (state.dirty && FS && state.handle) { try { await saveToHandle(true); } catch (e) { /* the draft below still keeps the changes */ } }
   await persistDraft();
-  try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) { /* ignore */ }
-  try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) { /* ignore */ }
+  // Only this app's worker and cache. The site may host other apps (for example the old myLedger), which must not be touched.
+  try { if (navigator.serviceWorker) { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.unregister(); } } catch (e) { /* ignore */ }
+  try { if (window.caches) await caches.delete('ledgerfs-cache'); } catch (e) { /* ignore */ }
   location.reload();
 });
 $('btnGear').addEventListener('click', openSettings);
@@ -2899,7 +2900,7 @@ const VIEWS = [
   { id:'survivor', label:'Survivor Data', lockable:true, blurb:'What a spouse or executor would need to find: where everything is and who to call.',
     planned:[],
     sections:[
-      { t:'Day-to-day money', items:['Paying utility bills: who each bill is from, which account pays it, how and when', 'Transferring money: which accounts to move money between, how, and usual amounts', 'Investment upkeep: what is held, who to ask, when to review, how to true up the holdings in myLedger'] },
+      { t:'Day-to-day money', items:['Paying utility bills: who each bill is from, which account pays it, how and when', 'Transferring money: which accounts to move money between, how, and usual amounts', 'Investment upkeep: what is held, who to ask, when to review, how to true up the holdings in LedgerFS'] },
       { t:'Home and vehicles', items:['Car maintenance: each vehicle, when it was last serviced and what is due (ties in with the Autos page)', 'House maintenance: furnace, roof, appliances and other regular jobs, with the usual contractors'] },
       { t:'People and papers', items:['Key contacts: lawyer, accountant, advisor, insurer', 'Insurance policies and pension details', 'Where documents and the will are kept', 'Wishes and instructions'] }
     ] },
