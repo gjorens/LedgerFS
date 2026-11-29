@@ -2,8 +2,11 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
-## Unreleased
+## 0.7.14 (2026-11-29)
+- The app icon shows to the left of the LedgerFS name at the top of the main screen.
 - App icon: new design with a red trend line and a flame in the lower right corner, in blue and red. Icon files (icon-512, icon-192, apple-touch-icon, favicon) replaced.
+
+## Unreleased
 - Tests: `tests/firestore-rules/` holds the 37 Firestore rules cases from `docs/firestore-rules-test.md` (run against the emulator with `npm test`). The app version is unchanged.
 - `.gitignore` keeps `node_modules` out of git.
 
