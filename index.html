@@ -1078,8 +1078,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.7.17';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-29 16:08';
+const APP_VERSION = '0.7.18';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-29 16:14';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -1709,8 +1709,8 @@ async function shareLoad() {               // everything the sharing dialog show
   const ledgerIds = (userSnap.exists && userSnap.data().ledgers) || [];
   const ledgers = [];
   for (const id of ledgerIds) {
-    const d = await cloudDb.collection('ledgers').doc(id).get();
-    if (d.exists) ledgers.push({ id, name: d.data().name || 'Ledger' });
+    const d = await cloudDb.collection('ledgers').doc(id).get().catch(() => null);   // a ledger I have left (or no longer belong to) cannot be read: skip it
+    if (d && d.exists) ledgers.push({ id, name: d.data().name || 'Ledger' });
   }
   const pending = [];
   if (me.emailVerified !== false && me.email) {
@@ -1734,6 +1734,7 @@ async function shareRemove(uid) {
   await shareRef(cloudLedgerId).collection('members').doc(uid).delete();
   if (uid === me) {                                // left this ledger: open another one (or make a new one)
     try { localStorage.removeItem('ledgerfs.currentLedger'); } catch (e) { /* ignore */ }
+    await cloudDb.collection('users').doc(me).set({ ledgers:FS_VALUE().arrayRemove(cloudLedgerId) }, { merge:true }).catch(() => {});   // no longer listed among my ledgers
     await cloudOpen(fbAuth.currentUser);
     await drawSharing();
   }
