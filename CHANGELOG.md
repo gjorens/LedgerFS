@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.6.4 (2026-11-28)
+- The "How recurring items work" section is indented under Recurring items.
+
 ## 0.6.3 (2026-11-28)
 - The Recurring items instructions are a list, under a "How recurring items work" heading that can be opened or closed.
 
