@@ -2,6 +2,10 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.7.15 (2026-11-29)
+- Fix: a person who opens an invitation link now joins that ledger, instead of first being given a new empty ledger of their own.
+- Fix: a shared ledger that reads back empty is no longer overwritten with a blank copy. Only a ledger the person has just created is seeded.
+
 ## 0.7.14 (2026-11-29)
 - The app icon shows to the left of the LedgerFS name at the top of the main screen.
 - App icon: new design with a red trend line and a flame in the lower right corner, in blue and red. Icon files (icon-512, icon-192, apple-touch-icon, favicon) replaced.
