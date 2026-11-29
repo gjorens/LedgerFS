@@ -335,12 +335,11 @@
       <details class="small" style="margin:8px 0 6px 18px">
         <summary>How recurring items work</summary>
         <ul class="small" style="margin:6px 0 4px 18px; padding:0">
-          <li>Create one with <b>+ New item</b> by choosing a repeat.</li>
-          <li>The amount is an estimate.</li>
-          <li>When the biller tells you the real amount, press <b>Edit</b> on that month's projected row to confirm it. It then shows in bold.</li>
-          <li>If you know the amount will change from a certain date, use the calendar icon (<b>Change amount from a date</b>).</li>
-          <li>To correct a mistake in the item itself, use its pencil.</li>
-          <li>If the first date was in the past, those occurrences show as <b>Due</b> so you can post or skip them.</li>
+          <li>Press <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px;vertical-align:-1px"><path d="M12 5v14M5 12h14"/></svg> to create a new recurring item with an estimated amount.</li>
+          <li>When the biller advises of the true amount, press <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px;vertical-align:-1px"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg> on the projected row to confirm it. It will then show in bold.</li>
+          <li>If you know the amount will change starting on a certain date, use the <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px;vertical-align:-1px"><path d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4"/></svg> calendar icon to make that ongoing change.</li>
+          <li>To correct an error, press <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px;vertical-align:-1px"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>.</li>
+          <li>To stop projecting an item into the future, press <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px;vertical-align:-1px"><path d="M6 6h12v12H6z"/></svg>.</li>
         </ul>
       </details>
       <div id="ruleList"></div>
@@ -1058,8 +1057,8 @@ const state = {
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
 let saving = false;
-const APP_VERSION = '0.6.4';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-28 21:00';
+const APP_VERSION = '0.6.5';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 21:19';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
