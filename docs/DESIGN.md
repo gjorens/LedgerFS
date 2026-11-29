@@ -284,6 +284,6 @@ Whenever the help text names a button by its icon, show the icon the way the but
 
 ## 19. Privacy lock (0.7.7)
 - Any tab can be locked, including Accounts (the Accounts screen is replaced by the PIN box).
-- Hiding the page (sleep, switching away) closes open windows and relocks at once. The five-minute idle relock also closes windows.
+- Hiding the page (sleep, switching away on a phone) and the window losing focus (switching apps on a Mac) close open windows and relock at once. The idle check runs every 20 seconds and relocks after 5 minutes without input. The five-minute idle relock also closes windows.
 - Forgot the PIN? removes the lock for everyone sharing the ledger, saves that, and signs the device out. Cancel changes nothing.
 - `tests/privacy-lock-test.py` checks these paths in a headless browser.

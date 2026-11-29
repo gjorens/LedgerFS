@@ -29,6 +29,9 @@ async def main():
         await pg.evaluate("() => { Object.defineProperty(document, 'hidden', {configurable:true, get: () => true}); document.dispatchEvent(new Event('visibilitychange')); }")
         print('4 Hidden with Settings open -> window closed, locked:', await pg.evaluate("() => ({settingsOpen: $('settingsDlg').open, lockShown: !!document.querySelector('#viewPage .lockbox')})"))
         await pg.evaluate("() => Object.defineProperty(document, 'hidden', {configurable:true, get: () => false})")
+        # 4b Switching to another app on a Mac: the window loses focus (blur), the page stays visible
+        await pg.evaluate("() => { state.unlocked.add('accounts'); render(); openSettings(); window.dispatchEvent(new Event('blur')); }")
+        print('4b Window loses focus with Settings open -> window closed, locked:', await pg.evaluate("() => ({settingsOpen: $('settingsDlg').open, lockShown: !!document.querySelector('#viewPage .lockbox')})"))
         # 5 Forgot with OK (hook returns true): PIN removed, sign-out attempted
         await pg.evaluate("() => { globalThis.__askHook = () => Promise.resolve(true); state.data.settings.pin = {salt:'s',hash:'h',tabs:['accounts']}; render(); }")
         await pg.click('#viewPage .lockbox button:has-text("Forgot the PIN?")'); await pg.wait_for_timeout(300)
