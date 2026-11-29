@@ -81,8 +81,8 @@
   .stat b { display:block; font-size:1.1rem; font-variant-numeric:tabular-nums; }
   .stat span { font-size:.75rem; color:var(--muted); }
   .stat b.neg { color:#c62828; }
-  .acctrow { display:flex; gap:10px; align-items:center; justify-content:space-between; }
-  .viewsel { width:auto; max-width:70%; min-width:11em; font-weight:700; text-transform:uppercase; letter-spacing:.06em; font-size:1rem; padding:8px 12px; color:var(--fg); }
+  .acctrow { display:flex; gap:10px; align-items:center; justify-content:space-between; margin-bottom:10px; padding-bottom:10px; border-bottom:2px solid #1e3a8a; }
+  .viewsel { width:auto; max-width:70%; min-width:11em; border:2px solid var(--tab-on-bd); border-radius:9px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; font-size:1rem; padding:8px 12px; color:var(--fg); }
   .vpage { margin-top:8px; }
   .vpage h3 { margin:0 0 4px; }
   .vpage ul { margin:6px 0 8px; padding-left:20px; }
@@ -183,6 +183,11 @@
   body.test { border-top:5px solid #e08a00; }
   .top { display:flex; justify-content:space-between; align-items:center; gap:6px 12px; flex-wrap:wrap; }
   .top .filebar { margin:0; }
+  .topright { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  .topright #authLine { margin:0; }
+  .topright button { height:36px; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; padding:0 12px; font-size:.9rem; line-height:1; }
+  .topright .filebar { margin:0; flex-wrap:nowrap; gap:8px; }
+  .topright button.icon { width:36px; padding:0; }
   .boxhead { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:4px; }
   .boxhead.outer { margin:12px 2px 2px; }
   .acctbox { border:1px solid var(--line); padding:8px 10px 10px; }
@@ -297,11 +302,13 @@
 <main>
   <div class="top">
     <h1>LedgerFS <small id="ver"></small> <span class="badge" id="profBadge" hidden>TEST DATA</span></h1>
-    <div class="small" id="authRow" style="margin:0 0 8px"><span id="authLine">Connecting to sign-in…</span> <button type="button" id="authBtn" style="font-size:.85rem" hidden></button></div>
+    <div id="authRow" class="topright">
+      <span class="small" id="authLine">Connecting to sign-in…</span>
+      <button type="button" id="authBtn" hidden></button>
     <div class="filebar">
-      <button id="btnFile" class="icon" type="button" title="File actions: open, choose folder, new ledger, archive" aria-label="File actions"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></button>
+      <button id="btnFile" class="icon" type="button" title="File actions: back up, restore, new ledger, archive" aria-label="File actions"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></button>
       <button id="btnGear" class="icon" type="button" title="Settings" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-    </div>
+    </div></div>
   </div>
 
   <p id="gateNote" class="small">Sign in with Google above to open your ledger. Your data is kept in the cloud and is not shown until you sign in.</p>
@@ -459,13 +466,26 @@
   <div class="shead"><h3>Settings</h3><button type="button" id="sX" aria-label="Close settings" title="Close">×</button></div>
 
   <details class="sset" open>
-    <summary>Backup and sharing</summary>
+    <summary>Backup reminders</summary>
     <div style="margin-top:8px"><label class="lbl" for="sBackupEvery">Remind me to back up</label>
       <select id="sBackupEvery"><option value="1">Every day</option><option value="7">Every week</option><option value="14">Every two weeks</option><option value="30">Every month</option><option value="0">Never</option></select>
       <p class="small" style="margin:4px 0 0" id="sBackupInfo"></p>
-      <p class="small" style="margin:4px 0 0">Back up from the file icon, Back up now. The reminder setting is kept in the ledger, so every device agrees.</p></div>
-    <div style="margin-top:10px"><button id="sShare" type="button" hidden>Sharing…</button>
-      <p class="small" style="margin:4px 0 0">Invite people by email or link, and choose what they can see or change.</p></div>
+      <p class="small" style="margin:4px 0 0">Make a backup from the file icon: Back up now. The reminder setting is kept in the ledger, so every device agrees.</p></div>
+  </details>
+
+  <details class="sset" id="sharingSet">
+    <summary>Sharing</summary>
+    <div style="margin-top:8px">
+      <p class="small" style="margin:0 0 6px">Share this ledger with other people who have a Google account. Changes appear on everyone's devices within moments.</p>
+      <ul class="small" style="margin:0 0 8px 18px; padding:0">
+        <li><b>Invite by email:</b> the person signs in with that Google account and then sees the ledger.</li>
+        <li><b>Invite by link:</b> anyone who opens the link and signs in joins with the role you chose. Revoke the link to stop new people joining.</li>
+        <li><b>Roles:</b> an Owner can do everything, including sharing and transferring ownership. An Editor can change the ledger. A Viewer can look but not change anything.</li>
+        <li><b>Sections:</b> an Editor or Viewer can be limited to Accounts or Investments.</li>
+        <li>Change roles or remove people in the Members list. The last owner cannot be removed.</li>
+      </ul>
+      <button id="sShare" type="button" hidden>Sharing…</button>
+    </div>
   </details>
 
   <details class="sset">
@@ -476,13 +496,13 @@
 
   <details class="sset">
     <summary>Privacy lock</summary>
-    <p class="small" style="margin:8px 0 0">A PIN that hides chosen tabs from anyone looking over your shoulder or using your open device. The tab locks again when you leave it, when the app goes into the background, and after 5 minutes without use. It keeps the page out of sight; it does not encrypt the data in your file.</p>
+    <p class="small" style="margin:8px 0 0">A PIN that hides chosen tabs from anyone looking over your shoulder or using your open device. The tab locks again when you leave it, when the app goes into the background, and after 5 minutes without use. It keeps the page out of sight; it does not encrypt the data in the cloud. Forgot the PIN? Press Forgot the PIN?; you must be signed in to this ledger.</p>
     <div class="small" id="pinState" style="margin:6px 0"></div>
     <div id="pinCurRow"><label class="lbl" for="pinCur">Current PIN</label><input id="pinCur" type="text" class="pinbox" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore maxlength="40"></div>
     <label class="lbl" for="pinNew" id="pinNewLbl">Choose a PIN</label><input id="pinNew" type="text" class="pinbox" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore maxlength="40">
     <label class="lbl" for="pinNew2">Type it again</label><input id="pinNew2" type="text" class="pinbox" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore maxlength="40">
     <div class="boxhead" style="margin-top:8px">Tabs to lock</div><div id="pinTabs"></div>
-    <div class="filebar" style="margin:8px 0 0"><button type="button" class="primary" id="pinSave">Turn on the lock</button><button type="button" id="pinOffBtn" class="danger">Turn the lock off</button></div>
+    <div class="filebar" style="margin:8px 0 0"><button type="button" class="primary" id="pinSave">Turn on the lock</button><button type="button" id="pinForgotBtn" hidden>Forgot the PIN?</button><button type="button" id="pinOffBtn" class="danger">Turn the lock off</button></div>
     <div class="small" id="pinMsg" style="margin-top:6px"></div>
   </details>
 
@@ -510,7 +530,7 @@
     <div class="small" id="aboutMode" style="margin:4px 0 0"></div>
     <div style="margin-top:8px"><button type="button" id="btnReload">Reload app (get the latest version)</button></div>
     <div class="small" style="margin:4px 0 0">Clears the saved copy of the app and loads it again. Your ledger and any unsaved changes are kept.</div>
-    <p class="small" style="margin:8px 0 0">A personal bank-transaction ledger that runs entirely on your device. Your data is only ever stored in the file you choose and in a safety copy inside this browser; nothing is sent anywhere.</p>
+    <p class="small" style="margin:8px 0 0">A personal bank-transaction ledger kept in the cloud. Your data is stored in your cloud ledger, which only you and the people you share it with can open. A safety copy is also kept in this browser.</p>
   </details>
 
   <details class="sset">
@@ -518,7 +538,7 @@
     <div class="guide">
       <h4>Getting started</h4>
       <ul>
-        <li>First time: tap <b>Create first account</b>, or use the <b>file icon</b> at the top and choose <b>Open a file</b> to load a ledger you already have.</li>
+        <li>First time: tap <b>Create first account</b>, or use the <b>file icon</b> at the top and choose <b>Restore from a backup</b> to load a ledger you already have.</li>
         <li>Add more accounts with the <b>+</b> button beside Accounts (chequing, savings, credit card, loan, and so on). The <b>pencil</b> button edits the selected account: it changes its details, opening balance and low-balance warning.</li>
         <li>Switch accounts with the tabs. Each account has its own balance, recurring items and reconciliation.</li>
       </ul>
@@ -537,7 +557,7 @@
         <li>Italic rows are projected from recurring items. <b>est.</b> means estimated. <b>Edit</b> a projected row to change that one occurrence only: enter your own estimate (for example a big purchase coming up) or the amount the biller confirmed, which then shows in <b>bold</b>. The other months keep the regular estimate. To change every following month use the calendar icon in Recurring items.</li>
         <li>Each account can have a <b>currency</b> (CAD, USD, EUR, GBP, MXN and others) in Edit account. Balances then show with the right symbol. There is no conversion between currencies, so a transfer between accounts in different currencies asks you to confirm, and reports across mixed-currency accounts carry a warning.</li>
         <li><b>Transfers</b> are described automatically as <i>From account \u2192 To account</i> and the description cannot be edited (it follows account renames). Amounts are positive only: use the double-arrow button between the two account boxes to swap the direction.</li>
-        <li><b>Starting your real ledger:</b> File icon > Start a new ledger. The test file is left as it is; the new ledger saves as ledger.json.</li>
+        <li><b>Starting over:</b> File icon > Start a new, empty ledger. This replaces the ledger in the cloud, so back up first if it has data you want to keep.</li>
         <li><b>Search</b> (magnifier next to New item) lists matching entries by description, category, amount, date or account (this account or all). The target button on a result scrolls the ledger to that entry and flashes it; <b>Back to ledger</b> closes without moving. <b>Show items exceeding threshold</b> lists every item after which the balance is below the warning level (below zero if none is set). Negative amounts are red. Month bars in the list make it easier to find your place.</li>
         <li><b>Archive old data</b> (file icon) moves old reconciled entries into a separate file, <i>ledger-archive-YYYY-MM.json</i>, so your ledger stays small. Balances do not change. Open an archive any time with <b>View an archive</b> (read-only, searchable). Keep the archive files with your ledger: they are the only copy of those entries.</li>
         <li>Row buttons are icons (hover for the name): pencil = Edit, trash = Delete, check = Post, skip arrow = Skip, back arrow = Unpost, square = Stop. A deleted entry stays in the list marked <i>deleted</i> with a round arrow button to <b>undelete</b> it (a transfer comes back on both sides).</li>
@@ -557,41 +577,39 @@
       <ul><li>Set a level in <b>Edit account</b>. If a change makes a future balance drop below it, a popup appears and the account tab gets a <b>red ring</b> for as long as that stays true. For a card, the level is an amount owing that you do not want to exceed.</li></ul>
       <h4>Reports</h4>
       <ul><li>Open <b>Reports</b> to see spending and income by category (or by category and month) for a period you choose, for one account or all of them. Transfers, deleted items and projections are left out.</li></ul>
-      <h4>Saving</h4>
+      <h4>Signing in and your data</h4>
       <ul>
-        <li><b>Chrome or Edge on a Mac:</b> use the file icon at the top to choose a folder. The app then autosaves to it every 30 seconds and when you leave the page. If it asks you to <b>Reconnect</b> after a restart, tap it once.</li>
-        <li><b>Brave on a Mac</b> (and other browsers that cannot write to a folder): <b>Save file</b> downloads the file to your Downloads folder, and you open the file from your ledger folder with <b>Open a file</b>. The optional Mac Automator folder action moves the download into your iCloud folder for you and keeps dated backups.</li>
-        <li><b>One folder on a Mac:</b> pick one ledger folder and use it everywhere. The app itself does not know about the Automator script, but the script copies files to the one folder written inside it (for example iCloud Drive &rsaquo; LedgerFS). If you use the script, open and save in that same folder, or you may open an old copy. Saving straight into a folder from Chrome or Edge bypasses the script, so those saves get no dated backups. If you only use Chrome or Edge you do not need the script, but then nothing makes dated backups for you.</li>
-        <li><b>Safari, iPhone and iPad:</b> press <b>Save file</b> (or <b>Save to Files</b>) after making changes, choose the folder, and choose Replace. Use the file icon, then <b>Open a file</b>, to load your ledger on another device.</li>
-        <li>An unsaved-changes banner shows when there is anything not yet saved. A safety copy is also kept inside the browser.</li>
-        <li>Use the same version of the app on all your devices, and open the latest file before you start entering items.</li>
+        <li>Sign in with Google at the top of the page. The ledger is kept in the cloud and is shown only after you sign in.</li>
+        <li>Every change is saved straight away and appears on your other devices within moments.</li>
+        <li>A safety copy also stays in this browser.</li>
       </ul>
-      <h4>Browsers and devices</h4>
-      <p class="small">Draft: cells marked (verify) come from general knowledge and have not been checked yet on real devices. Correct them as you find out.</p>
-      <p style="margin:6px 0 2px"><b>Mac</b></p>
-      <div class="btabw"><table class="btab">
-        <thead><tr><th>Browser</th><th>Saves into a folder</th><th>How you save</th><th>Install as app</th><th>Main weakness</th></tr></thead>
-        <tbody>
-        <tr><td>Chrome</td><td>Yes, after you pick the folder once (Reconnect after a restart)</td><td>Autosave every 30 seconds</td><td>Yes (Dock app)</td><td>Direct saves get no dated backups</td></tr>
-        <tr><td>Edge</td><td>Same as Chrome</td><td>Same</td><td>Yes</td><td>Same</td></tr>
-        <tr><td>Brave</td><td>No: blocked by default (verify whether a setting allows it)</td><td>Save file downloads; then Open a file</td><td>Yes (verify)</td><td>No autosave; needs the Automator script for backups</td></tr>
-        <tr><td>Safari</td><td>No</td><td>Download, then Open a file</td><td>Add to Dock in recent macOS (verify)</td><td>No autosave; manual saves only</td></tr>
-        </tbody></table></div>
-      <p style="margin:10px 0 2px"><b>iPhone and iPad</b> (every browser here uses Apple's Safari engine, so they behave alike)</p>
-      <div class="btabw"><table class="btab">
-        <thead><tr><th>Browser</th><th>Saves into a folder</th><th>How you save</th><th>Install as app</th><th>Main weakness</th></tr></thead>
-        <tbody>
-        <tr><td>Safari tab</td><td>No</td><td>Save to Files (share sheet); confirm and choose Replace</td><td>Add to Home Screen from the share menu</td><td>The phone picks the folder; stored data may be cleared after about 7 days unused (verify)</td></tr>
-        <tr><td>Home Screen app (from Safari)</td><td>No</td><td>Same</td><td>It is the installed app</td><td>Its stored copy is separate from the Safari tab's: use one or the other</td></tr>
-        <tr><td>Chrome on iOS</td><td>No</td><td>Same</td><td>Home Screen (verify)</td><td>Same limits as Safari</td></tr>
-        <tr><td>Brave on iOS</td><td>No</td><td>Same</td><td>Home Screen (verify)</td><td>Same limits as Safari</td></tr>
-        </tbody></table></div>
+      <h4>Backup and restore</h4>
       <ul>
-        <li><b>All phones and tablets:</b> no automatic dated backups; you confirm each save went to the right folder; always use the same app, tab or Home Screen icon.</li>
-        <li><b>Recommended:</b> on a Mac use Chrome or Edge (Brave works with the Automator script); on iPhone and iPad use the Home Screen app installed from Safari.</li>
+        <li>File icon > <b>Back up now</b> makes a dated copy of your ledger. On a computer it downloads; on an iPhone or iPad the share sheet opens so you can save it to Files. Keep the copies in a safe place such as your iCloud Drive.</li>
+        <li>A thin yellow line appears when a backup is due. Choose how often in <b>Settings > Backup reminders</b> (every day, week, two weeks, month, or never). Every six months a reminder asks you to clean up old backups.</li>
+        <li>File icon > <b>Restore from a backup</b> loads a backup file. It <b>replaces the ledger in the cloud</b>, so make a backup first if you want to keep the current version, and confirm.</li>
+      </ul>
+      <h4>Sharing</h4>
+      <ul>
+        <li><b>Settings > Sharing</b> explains the options and opens the sharing window. Invite people by email (they sign in with that Google account) or by link.</li>
+        <li>Roles: <b>Owner</b> can do everything, including transferring ownership; <b>Editor</b> can change the ledger; <b>Viewer</b> can look but not change anything. The app disables the editing buttons for a Viewer and refuses any change they try to save.</li>
+        <li>An Editor or Viewer can be limited to <b>Accounts</b> or <b>Investments</b>. Revoke a link to stop new people joining. The last owner cannot be removed.</li>
+      </ul>
+      <h4>Privacy lock</h4>
+      <ul>
+        <li><b>Settings > Privacy lock</b>: choose a PIN and the tabs it covers. A locked tab asks for the PIN, and locks again when you leave it, when the app goes into the background, or after 5 minutes without use.</li>
+        <li>The lock hides the page. It does not encrypt your data.</li>
+        <li><b>Forgot the PIN?</b> (on the lock screen or in Settings) turns the lock off without the PIN. You must be signed in to the ledger, and the lock is then off for everyone who shares it. Your data does not change. A Viewer cannot do this.</li>
+      </ul>
+      <h4>Settings</h4>
+      <ul>
+        <li><b>Backup reminders</b>: how often LedgerFS reminds you to back up.</li>
+        <li><b>Display</b>: appearance (this device only), and whether deleted entries show in the list.</li>
+        <li><b>Categories</b>: add, rename and set the type of each category.</li>
+        <li><b>About LedgerFS</b>: the version, and <b>Reload app</b>, which gets the latest version. Your ledger is kept.</li>
       </ul>
       <h4>Test data</h4>
-      <ul><li>To practise without touching your real ledger, open <b>ledger-test.json</b>. The file is marked as test data inside itself, so the app shows an orange stripe and a TEST DATA tag whenever it is open, on any device. (A file named like test data but not marked asks you to confirm once, then is marked.) It is saved under the same name.</li></ul>
+      <ul><li>To practise safely, use a separate test Google account and a test backup file (ledger-test.json). The file is marked as test data inside itself, so the app shows an orange stripe and a TEST DATA tag. Restoring any file replaces the cloud ledger, so do this only on the test account.</li></ul>
     </div>
   </details>
 
@@ -1050,8 +1068,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.7.2';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-28 21:55';
+const APP_VERSION = '0.7.3';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 22:10';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -2735,7 +2753,7 @@ function renderViewPage(v) {
 }
 /* ---------- Privacy lock (a PIN that hides chosen tabs from casual viewing) ----------
    settings.pin = { salt, hash, tabs:[view ids] } in the data file, so it is the same on every device. This only keeps the page from being
-   looked at: the data in the file itself is not encrypted. Forgot the PIN? Remove the "pin" entry from settings in the JSON file. */
+   looked at: the data itself is not encrypted. Forgot the PIN? pinForgot() removes it (the person must be signed in to the ledger). */
 state.unlocked = new Set(); state.lastView = null; state.lastAct = Date.now(); state.pinFails = 0; state.pinUntil = 0;
 const PIN_ITER = 60000;
 /* PIN boxes are plain text boxes that show dots, so that no browser offers to save them as a password. The real text is kept in el._real. */
@@ -2767,7 +2785,9 @@ function renderLock(box, v) {
   w.appendChild(mk('h3', '', v.label)); w.appendChild(mk('div', 'small', 'This page is locked. Enter your PIN to open it.'));
   const f = mk('form'), i = mk('input'); i.type = 'text'; i.className = 'pinbox'; i.autocomplete = 'off'; i.setAttribute('autocapitalize', 'off'); i.setAttribute('autocorrect', 'off'); i.spellcheck = false; i.setAttribute('data-lpignore', 'true'); i.setAttribute('data-1p-ignore', ''); i.maxLength = 40; i.style.cssText = 'margin:12px 0 8px; text-align:center'; i.setAttribute('aria-label', 'PIN');
   const b = mk('button', 'primary', 'Unlock'); b.type = 'submit'; const m = mk('div', 'small neg'); m.style.minHeight = '1.4em';
-  pinMask(i); f.append(i, b, m); w.appendChild(f); box.appendChild(w);
+  pinMask(i); f.append(i, b, m); w.appendChild(f);
+  const fg = mk('button', '', 'Forgot the PIN?'); fg.type = 'button'; fg.style.marginTop = '10px'; fg.onclick = pinForgot; w.appendChild(fg);
+  box.appendChild(w);
   f.addEventListener('submit', async ev => {
     ev.preventDefault(); const wait = state.pinUntil - Date.now(); if (wait > 0) { m.textContent = 'Too many tries. Wait ' + Math.ceil(wait / 1000) + ' seconds.'; return; }
     if (await pinOk(pinVal(i))) { state.pinFails = 0; state.unlocked.add(v.id); state.lastAct = Date.now(); render(); return; }
@@ -2784,7 +2804,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && !do
 function renderPinSettings() {
   const c = pinCfg(), box = $('pinTabs'); box.innerHTML = '';
   for (const v of VIEWS.filter(x => x.lockable)) { const l = mk('label', 'chk'); l.style.cssText = 'display:flex; gap:8px; align-items:center; margin:4px 0'; const k = mk('input'); k.type = 'checkbox'; k.value = v.id; k.style.cssText = 'width:auto; margin:0'; k.checked = c ? c.tabs.includes(v.id) : true; l.append(k, document.createTextNode(v.label)); box.appendChild(l); }
-  $('pinCurRow').hidden = !c; $('pinOffBtn').hidden = !c; $('pinSave').textContent = c ? 'Save changes' : 'Turn on the lock';
+  $('pinCurRow').hidden = !c; $('pinOffBtn').hidden = !c; $('pinForgotBtn').hidden = !c; $('pinSave').textContent = c ? 'Save changes' : 'Turn on the lock';
   $('pinState').textContent = c ? 'The lock is on for: ' + c.tabs.map(id => VIEWS.find(v => v.id === id)?.label || id).join(', ') + '.' : 'The lock is off.';
   ['pinCur', 'pinNew', 'pinNew2'].forEach(id => pinClear($(id))); $('pinMsg').textContent = ''; $('pinNewLbl').textContent = c ? 'New PIN (leave empty to keep the current one)' : 'Choose a PIN (4 or more characters)';
 }
@@ -2797,6 +2817,13 @@ $('pinSave').addEventListener('click', async () => {
   const salt = np || !c ? uid() : c.salt, hash = np || !c ? await pinHash(np, salt) : c.hash;
   state.data.settings.pin = { salt, hash, tabs }; state.unlocked = new Set(VIEWS.filter(v => tabs.includes(v.id) && v.id === curView()).map(v => v.id)); changed(); renderPinSettings(); $('pinMsg').className = 'small'; $('pinMsg').textContent = 'Saved.';
 });
+// Forgot the PIN: no PIN is needed, but the person must be signed in to this ledger (the lock is not encryption, so it only stops casual viewing)
+async function pinForgot() {
+  if (isViewer()) return ask({ ok:'OK' }, 'Only an Owner or Editor can turn the privacy lock off.');
+  if (!await ask({ ok:'Turn the lock off', danger:1 }, 'Turn the privacy lock off without the PIN?\n\nAnyone using this signed-in ledger can then open the locked tabs. Your data is not changed, and the lock is off for everyone who shares this ledger.')) return;
+  delete state.data.settings.pin; state.unlocked.clear(); changed(); render();
+}
+$('pinForgotBtn').addEventListener('click', pinForgot);
 $('pinOffBtn').addEventListener('click', async () => {
   const m = $('pinMsg'); if (!await pinOk(pinVal($('pinCur')))) { m.className = 'small neg'; m.textContent = 'Enter the current PIN to turn the lock off.'; return; }
   delete state.data.settings.pin; state.unlocked.clear(); changed(); renderPinSettings(); $('pinMsg').className = 'small'; $('pinMsg').textContent = 'The lock is off.';

@@ -2,6 +2,14 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.7.3 (2026-11-28)
+- Header: the sign-in line, Sign out, File and Settings sit on one centred row, with Sign out beside the File icon.
+- Accounts drop-down has a dark blue outline, and a dark blue rule below it.
+- Settings: Backup reminders and Sharing are separate collapsible sections. Sharing explains the roles and sections before its button.
+- Privacy lock: Forgot the PIN? turns the lock off without the PIN (signed-in owners and editors only), from the lock screen or Settings.
+- User guide rewritten for the cloud version: sign-in, backup and restore, sharing, privacy lock and settings.
+- The brief's working conventions now require the User guide to be updated with each change.
+
 ## 0.7.2 (2026-11-28)
 - One backup button: File > Back up now. The header Back up button and the yellow backup banner are gone.
 - A thin yellow strip reminds you when a backup is due (no button).

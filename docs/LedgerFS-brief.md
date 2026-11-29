@@ -70,6 +70,8 @@ How Firestore security works: Google encrypts the data in transit and at rest an
 - Run the tests and check screens in a browser before delivering. Deliver the changed files; the owner re-uploads them to GitHub by hand and uses Reload app on each device.
 - The owner uses Brave on Mac, and Safari and the Home Screen app on iPad and iPhone.
 - Keep `DESIGN.md`, `PATTERNS.md` and `ROADMAP.md` up to date as decisions are made.
+- **Keep the User guide up to date.** Settings > User guide must describe every change that affects what the owner sees or does (new or moved controls, changed messages, new settings). Update it in the same version as the change.
+- **Keep the Settings wording and the privacy notes accurate** when a feature changes (the privacy lock is a view lock, not encryption).
 
 ## 8. Open questions for the owner
 - Decided: roles are owner, editor and viewer only. Sections accounts and investments can be hidden per member. Sharing is by email or by link, with Google sign-in required either way. Survivor roles are left out; ownership transfers by adding an owner (the executor).
