@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.6.6 (2026-11-28)
+- The icons in the "How recurring items work" bullets are three-quarter copies of the real buttons, with their outline and shading.
+
 ## 0.6.5 (2026-11-28)
 - The "How recurring items work" bullets use small inline icons (new, confirm, calendar, correct, stop) in place of button names.
 
