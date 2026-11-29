@@ -274,3 +274,8 @@ Whenever the help text names a button by its icon, show the icon the way the but
 - **Markup:** `<span class="kicon">` wrapping the icon's `<svg class="ico">` (`kicon primary` for the blue button). The CSS for these is in the style block of `index.html`, next to `button.icon`, and the icon paths are in `ICONS`.
 - **Wording:** write "press [icon]" with no icon name after it. Name the icon only where the reader needs to tell two similar icons apart.
 - **Scope:** every help text and instruction that names a button by its icon (recurring items, the Accounts pencil and + buttons, the Investments pages and any later page) uses this design.
+
+## 18. Cleanup (0.7.0)
+- The file-system code is gone: no folder choice, no saved file handle, no reconnect or newer-file prompt, and no autosave to a file. `FS` no longer exists.
+- Saving is the cloud ledger (every change is written to Firestore). Backups are downloads or share sheets (`exportFile`), and restore is Open a file, which replaces the cloud ledger after a confirmation (`fileInput` > `adopt` > `confirmCloudReplace`).
+- The browser draft in IndexedDB is kept only as a safety copy; on sign-in the cloud ledger replaces it.

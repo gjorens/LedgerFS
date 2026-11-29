@@ -432,22 +432,6 @@
     <div class="boxhead">Where your ledger file is kept</div>
     <div id="sWhere" style="margin-bottom:6px; font-weight:600"></div>
     <div class="filebar"><button id="sOpenFile" class="primary" type="button">Open a file…</button><button id="btnAny" class="mini" hidden title="Use this if your ledger file is greyed out in the file list">Open any file…</button></div>
-    <div id="sFsBlock" hidden>
-      <p class="small" style="margin:0 0 6px">Choose the folder where your ledger lives: iCloud Drive, Dropbox, OneDrive or any other folder on this computer. The app saves <b id="sFileName">ledger.json</b> inside it and autosaves there. To make a new folder, type a name below first; it is created inside the folder you pick.</p>
-      <label class="lbl" for="sNewFolder">New folder name (optional)</label>
-      <input id="sNewFolder" type="text" maxlength="60" autocomplete="off" placeholder="e.g. LedgerFS">
-      <div class="filebar" style="margin:8px 0 0">
-        <button id="sChooseFolder" class="primary" type="button">Choose folder…</button>
-        <button id="sChooseFile" type="button">Use a single file instead…</button>
-      </div>
-      <p class="small" style="margin:6px 0 0">Browsers only tell the app the name of the folder you chose, not its full path.</p>
-    </div>
-    <div id="sManualBlock" hidden>
-      <p class="small" style="margin:0 0 6px" id="sManualText"></p>
-      <label class="lbl" for="sLoc">Where I keep my ledger file (this device only)</label>
-      <input id="sLoc" type="text" maxlength="80" autocomplete="off" placeholder="e.g. iCloud Drive &rsaquo; LedgerFS">
-      <p class="small" style="margin:4px 0 0">Used only in the reminders shown when you save. The app cannot see where your phone puts a saved file, so it asks you to confirm. This is kept on this device, not in the ledger file, so each device can name its own folder.</p>
-    </div>
   </details>
 
   <details class="sset">
@@ -1031,7 +1015,6 @@
 <script>
 'use strict';
 // File System Access (saving to a chosen file) is switched off: the ledger lives in the cloud, and backups are downloads or share sheets.
-const FS = false;
 const TOUCH = navigator.maxTouchPoints > 1;   // iPhone / iPad (iPadOS reports as Mac but has touch)
 if (TOUCH && document.documentElement) document.documentElement.classList.add('touch');   // roomier rows and buttons for fingers
 const PHONE = /iPhone|iPod/.test(navigator.userAgent);   // iPhone only (not iPad): the item list drops the category and the year to leave room for amount and balance
@@ -1055,14 +1038,13 @@ const ACCT_TYPES = ['Chequing / current', 'Savings', 'Credit card / charge', 'Li
 const DEFAULT_CATEGORIES = ['Income', 'Housing', 'Utilities', 'Groceries', 'Dining', 'Transport', 'Health', 'Shopping', 'Subscriptions', 'Entertainment', 'Gifts', 'Insurance', 'Other'];
 const NEWCAT = '__new__';
 const state = {
-  data:null, dirty:false, handle:null, dir:null, dirLabel:null, switching:false, fileName:null, baseSavedAt:null, draftAt:null, msg:null, msgKind:'err', needsReconnect:false,
+  data:null, dirty:false, switching:false, fileName:null, baseSavedAt:null, draftAt:null, msg:null, msgKind:'err',
   initialScroll:true, edit:null, acctEdit:null, accountId:null,
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-let saving = false;
-const APP_VERSION = '0.6.7';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-28 21:30';
+const APP_VERSION = '0.7.0';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 21:40';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -1918,48 +1900,7 @@ function changed() {
   render();
 }
 
-/* ---------- Saving ---------- */
-async function saveToHandle(auto) {
-  if (saving || !state.handle || !state.data) return false;
-  saving = true;
-  try {
-    const h = state.handle;
-    let perm = await h.queryPermission({ mode:'readwrite' });
-    if (perm !== 'granted') {
-      if (auto) { setMsg('Folder access needs re-approval. Tap Save now.', 'warn'); return false; }
-      perm = await h.requestPermission({ mode:'readwrite' });
-      if (perm !== 'granted') return false;
-    }
-    // conflict check: has the file been saved by someone/something else since we loaded it?
-    if (state.baseSavedAt) {
-      try {
-        const t = await (await h.getFile()).text();
-        if (t.trim()) {
-          const disk = JSON.parse(t);
-          if (disk.savedAt && disk.savedAt > state.baseSavedAt) {
-            if (auto) { setMsg('The file on disk is newer (saved elsewhere). Tap Save now to decide.', 'warn'); return false; }
-            if (!await ask({ok:'Overwrite',danger:1}, 'The file was saved more recently from another device (' + fmtTime(disk.savedAt) + ').\n\nOverwrite it with this version?\n\nCancel, then use the file icon > Open a file to load the newer one.')) return false;
-          }
-        }
-      } catch (e) { /* unreadable/empty file: proceed */ }
-    }
-    const savedAt = new Date().toISOString();
-    const out = { ...state.data, savedAt };
-    const w = await h.createWritable();
-    await w.write(JSON.stringify(out, null, 2));
-    await w.close();
-    state.data.savedAt = savedAt;
-    state.baseSavedAt = savedAt;
-    state.dirty = false;
-    state.msg = null;
-    state.needsReconnect = false;
-    await persistDraft();
-    return true;
-  } catch (e) {
-    setMsg('Save failed: ' + e.message, 'err');
-    return false;
-  } finally { saving = false; render(); }
-}
+/* ---------- Saving: the cloud ledger saves every change; backups are downloads or share sheets ---------- */
 
 const BACKUP_EVERY_DAYS = 7;                      // remind when the last backup is older than this
 const CLEANUP_EVERY_MONTHS = 6;                   // remind to clean up old backups this often
@@ -1983,8 +1924,7 @@ function outName() {              // backups get the date and time in the name, 
   const stamp = t.getFullYear() + '-' + p2(t.getMonth() + 1) + '-' + p2(t.getDate()) + '-' + p2(t.getHours()) + p2(t.getMinutes());
   return PROFILE === 'test' ? 'ledger-test-' + stamp + '.json' : 'ledger-' + stamp + '.json';
 }
-const LOC_KEY = 'ledgerfs.saveLoc';
-const locText = () => (lsGet(LOC_KEY) || '').trim() || 'the folder where you keep your ledger';
+const locText = () => 'your backup folder';
 async function confirmShared(name, savedAt) {   // the share sheet closing does not prove the file reached the right folder (the phone picks the starting folder), so the owner confirms
   const ok = await ask({ ok:'Yes, saved it', cancel:'Not yet' }, 'Did you save ' + name + ' to ' + locText() + ' and choose Replace?\n\nThe app cannot see where the file went. Choose Not yet if you picked another folder, sent it somewhere else, or cancelled: your changes then stay marked as unsaved.');
   if (ok) { state.shareConfirmedAt = savedAt; return true; }
@@ -2021,19 +1961,7 @@ async function exportFile() {     // Safari / iPhone / iPad path: must run from 
 
 async function saveNow() {
   if (!state.data) return;
-  if (FS) {
-    if (!state.handle && state.dir) {            // a folder is chosen but this data set's file is not there yet: create it
-      try {
-        if (await state.dir.requestPermission({ mode:'readwrite' }) !== 'granted') return;
-        let exists = true; try { await state.dir.getFileHandle(PFILE); } catch (e) { if (e.name === 'NotFoundError') exists = false; else throw e; }
-        if (exists && !await ask({ ok:'Replace it', danger:1 }, PFILE + ' already exists in your folder.\n\nSaving now would REPLACE it with this ledger. Use the file icon > Open a file first if you meant to continue with the existing one.')) return;
-        state.handle = await state.dir.getFileHandle(PFILE, { create:true }); state.fileName = PFILE; state.baseSavedAt = null; await kvSet('handle', state.handle);
-      } catch (e) { return setMsg('Could not create ' + PFILE + ': ' + e.message, 'err'); }
-    }
-    if (!state.handle) return openFileMenu();     // nothing chosen yet: the file menu is where the folder is chosen
-    await saveToHandle(false);
-  }
-  else await exportFile();
+  await exportFile();
 }
 
 
@@ -2045,23 +1973,13 @@ async function startNewLedger() {
   if (!await ask({ ok:'Start new ledger', cancel:'Cancel', danger:cloudUid ? 1 : 0 }, msg)) return;
   $('fileDlg').close();
   state.data = newData(); Store.importAll(state.data).catch(e => console.error('Store import failed', e)); state.dirty = false; state.msg = null; state.baseSavedAt = null; state.draftAt = null;
-  state.handle = null; state.fileName = null; state.accountId = null; state.newerDisk = null; state.newerData = null;
+  state.fileName = null; state.accountId = null;
   state.initialScroll = true; state.recon = { month:null, ticked:new Set(), stmt:'' }; state.prevLows = null;
   setTest(false);
-  if (FS) await kvSet('handle', null);
   await persistDraft(); render();
   openAcct(null);
 }
 
-async function chooseSaveFile() {
-  try {
-    const h = await window.showSaveFilePicker({ suggestedName:PFILE, types:[{ description:'JSON', accept:{ 'application/json':['.json'] } }] });
-    state.handle = h; state.fileName = h.name; state.baseSavedAt = null;
-    state.dir = null; state.dirLabel = null; await kvSet('dir', null);
-    await kvSet('handle', h);
-    if (state.data) await saveToHandle(false); else render();
-  } catch (e) { if (e.name !== 'AbortError') setMsg('Could not choose file: ' + e.message, 'err'); }
-}
 
 /* ---------- Opening ---------- */
 function adopt(d, name) {
@@ -2090,20 +2008,8 @@ async function confirmCloudReplace(name) {
 }
 async function openFile() {
   if (!await confirmDiscard()) return;
-  if (FS) {
-    try {
-      const [h] = await window.showOpenFilePicker();   // no filter, so every file is selectable; a file that is not a ledger gets a clear message below
-      const d = JSON.parse(await (await h.getFile()).text());
-      const bad = fileProblem(d);
-      if (bad) return setMsg(bad, 'err');
-      state.handle = h; await kvSet('handle', h);
-      if (cloudUid && !await confirmCloudReplace(h.name)) return;
-      adopt(d, h.name);
-    } catch (e) { if (e.name !== 'AbortError') setMsg('Could not open file: ' + e.message, 'err'); }
-  } else {
-    if (TOUCH) $('fileInput').accept = ACCEPT; else $('fileInput').removeAttribute('accept');   // iPhone/iPad: the filter avoids the Photo Library popup; on a computer a filter only greys files out
-    $('fileInput').click();
-  }
+  if (TOUCH) $('fileInput').accept = ACCEPT; else $('fileInput').removeAttribute('accept');   // iPhone/iPad: the filter avoids the Photo Library popup; on a computer a filter only greys files out
+  $('fileInput').click();
 }
 async function openAnyFile() {                  // fallback when a ledger file is greyed out: no filter, so every file can be picked
   if (!await confirmDiscard()) return;
@@ -2122,72 +2028,7 @@ $('fileInput').addEventListener('change', async ev => {
   } catch (e) { setMsg('Could not read file: ' + e.message, 'err'); }
 });
 
-async function refreshFromFile() {   // pick up changes saved from another device (also runs every minute while the app is open)
-  if (!state.handle || saving || cloudUid) return;   // signed in: changes arrive from the cloud, not from a file
-  try {
-    if (await state.handle.queryPermission({ mode:'readwrite' }) !== 'granted') { if (!state.dirty) { state.needsReconnect = true; render(); } return; }
-    state.needsReconnect = false;
-    const d = JSON.parse(await (await state.handle.getFile()).text());
-    if (fileProblem(d) || !d.savedAt) { render(); return; }
-    const newer = !state.baseSavedAt || d.savedAt > state.baseSavedAt;
-    if (!newer) { if (state.newerDisk) { state.newerDisk = null; render(); } return; }
-    if (!state.dirty) { adopt(d); state.msg = 'Loaded a newer version of ' + state.fileName + ' (saved ' + fmtTime(d.savedAt) + ').'; state.msgKind = 'ok'; render(); return; }
-    if (state.ignoreDisk === d.savedAt) return;                 // already told: keep my version
-    state.newerDisk = d.savedAt; state.newerData = d; render();
-  } catch (e) { /* ignore */ }
-}
-async function loadNewerDisk() {
-  const d = state.newerData; if (!d) return;
-  if (!await ask({ok:'Load newer file',danger:1}, 'Load the newer file version? Your unsaved changes here will be replaced.')) return;
-  state.dirty = false; state.newerDisk = null; state.newerData = null; adopt(d);
-}
-function keepMine() { state.ignoreDisk = state.newerDisk; state.newerDisk = null; state.newerData = null; render(); }
 
-async function fileInDir(dir) {         // this data set's file in a folder: the standard name first, then a sensible look-alike (e.g. "ledger-test (1).json")
-  try { return await dir.getFileHandle(PFILE); } catch (e) { if (e.name !== 'NotFoundError') throw e; }
-  const names = [];
-  for await (const [n, h] of dir.entries()) if (h.kind === 'file' && /\.json$/i.test(n) && !/archive/i.test(n)) names.push(n);
-  const isTest = n => /test/i.test(n), isLedger = n => /ledger/i.test(n);
-  const pool = names.filter(n => PROFILE === 'test' ? isTest(n) : !isTest(n));
-  const best = pool.filter(isLedger).sort((a, b) => a.length - b.length)[0] || (pool.length === 1 ? pool[0] : null);
-  state.dirNames = names;
-  return best ? await dir.getFileHandle(best) : null;
-}
-async function findInDir(ask) {          // locate this data set's file inside the chosen folder
-  const dir = state.dir; if (!dir || cloudUid) return false;      // signed in: the cloud ledger is the one copy, files are not loaded automatically
-  try {
-    let p = await dir.queryPermission({ mode:'readwrite' });
-    if (p !== 'granted') {
-      if (!ask) { state.needsReconnect = true; return false; }
-      p = await dir.requestPermission({ mode:'readwrite' });
-      if (p !== 'granted') return false;
-    }
-    const fh = await fileInDir(dir);
-    if (!fh) { state.dirMissing = true; return false; }
-    state.handle = fh; state.fileName = fh.name; await kvSet('handle', fh);
-    return true;
-  } catch (e) { state.dirMissing = e.name === 'NotFoundError'; return false; }
-}
-async function reconnect() {          // needs a tap: browsers only allow the permission prompt from a click
-  if (!state.handle && state.dir) {
-    const found = await findInDir(true); state.needsReconnect = false;
-    if (!found) { setMsg(state.dirMissing ? 'No ' + PROFILES[PROFILE].label + ' file (' + PFILE + ') found in the folder "' + (state.dirLabel || state.dir.name) + '"' + (state.dirNames && state.dirNames.length ? ' (it holds: ' + state.dirNames.join(', ') + ')' : '') + '. Use the file icon > Open a file to pick the right one.' : 'Folder access was not granted.', 'warn'); return; }
-  }
-  const h = state.handle;
-  if (!h) return;
-  try {
-    if (await h.requestPermission({ mode:'readwrite' }) !== 'granted') return;
-    state.needsReconnect = false;
-    const d = JSON.parse(await (await h.getFile()).text());
-    const bad = fileProblem(d);
-    if (bad) return setMsg(bad, 'err');
-    const newer = !state.baseSavedAt || (d.savedAt && d.savedAt > state.baseSavedAt);
-    if (!state.data) return adopt(d, h.name);
-    if (!newer) return render();
-    if (state.dirty && !await ask({ok:'Load file version',danger:1}, 'The file has newer changes, and you also have unsaved changes here.\n\nLoad the file version? Your unsaved changes here will be replaced.')) return render();
-    adopt(d, h.name);
-  } catch (e) { setMsg('Could not reconnect: ' + e.message, 'err'); }
-}
 
 /* ---------- Categories ---------- */
 function catUsage() {                 // how many live entries and recurring items use each category
@@ -2484,18 +2325,10 @@ function fitDialogs() {                     // iPhone / iPad: while the keyboard
 }
 if (window.visualViewport) { visualViewport.addEventListener('resize', fitDialogs); visualViewport.addEventListener('scroll', fitDialogs); }
 
-function whereText() {                    // where the ledger file lives, as far as the browser lets us know
-  if (FS) {
-    if (state.handle) return (state.dir ? (state.dirLabel || state.dir.name) + ' \u203a ' : '') + (state.fileName || PFILE);
-    if (state.dir) return (state.dirLabel || state.dir.name) + ' \u203a ' + PFILE + ' (not found yet)';
-    return 'No folder or file chosen yet';
-  }
+function whereText() {                    // the last file opened on this device, if any
   return state.fileName ? 'Last opened: ' + state.fileName : 'No file opened yet';
 }
 function modeText() {
-  if (FS) return state.handle || state.dir
-    ? 'Saving to ' + whereText() + '. Autosaves every 30 s and when you leave the page.'
-    : 'No save location yet. Use the file icon at the top to choose a folder.';
   return 'Use ' + SAVE_LABEL + ' to update your file (' + PFILE + '). ' + (TOUCH
     ? 'Pick the folder in the Files sheet, for example iCloud Drive \u203a LedgerFS, and choose Replace.'
     : 'It is saved to your Downloads folder: move it to your iCloud folder and replace the old copy.');
@@ -2569,7 +2402,6 @@ function applyTheme() {                    // '' = follow the device's light / d
   if (!r || !r.setAttribute) return;
   if (t === 'light' || t === 'dark') r.setAttribute('data-theme', t); else r.removeAttribute('data-theme');
 }
-$('sLoc').addEventListener('input', ev => { lsSet(LOC_KEY, ev.target.value.trim()); if (state.data) render(); });
 $('sTheme').addEventListener('change', ev => { lsSet(THEME_KEY, ev.target.value); applyTheme(); });
 $('sShowDel').addEventListener('change', ev => { if (!state.data) return; state.data.settings.showDeleted = ev.target.checked; changed(); });
 $('sCatAdd').addEventListener('click', addCategory);
@@ -2674,19 +2506,8 @@ function buildArchive(month, plan) {
   return { type:ARCH_TYPE, version:DATA_VERSION, createdAt:new Date().toISOString(), archivedThrough:month, testData:!!d.settings.testData, accounts:accs, reconciliations:recon,
     records: plan.recs.map(r => Object.assign({}, r, { balance: bal.has(r.id) ? bal.get(r.id) : null })) };
 }
-async function saveArchiveFile(arch, name) {     // returns true only when the file is known to be saved (or the person says it is)
+async function saveArchiveFile(arch, name) {     // returns true only when the person confirms the file was saved
   const json = JSON.stringify(arch, null, 2);
-  const writeTo = async fh => { const w = await fh.createWritable(); await w.write(json); await w.close(); const back = await (await fh.getFile()).text(); return back.length === json.length; };
-  if (FS && state.dir) {
-    try {
-      if (await state.dir.queryPermission({ mode:'readwrite' }) !== 'granted' && await state.dir.requestPermission({ mode:'readwrite' }) !== 'granted') throw new Error('no folder access');
-      if (await writeTo(await state.dir.getFileHandle(name, { create:true }))) return true;
-    } catch (e) { setMsg('Could not save the archive in the chosen folder: ' + e.message, 'err'); return false; }
-  }
-  if (FS) {
-    try { const fh = await window.showSaveFilePicker({ suggestedName:name, types:[{ description:'JSON', accept:{ 'application/json':['.json'] } }] }); return await writeTo(fh); }
-    catch (e) { if (e.name !== 'AbortError') setMsg('Could not save the archive: ' + e.message, 'err'); return false; }
-  }
   const file = new File([json], name, { type:'application/json' });
   let shared = false;
   if (TOUCH && navigator.canShare && navigator.canShare({ files:[file] })) { try { await navigator.share({ files:[file] }); shared = true; } catch (e) { if (e.name === 'AbortError') return false; } }
@@ -2696,7 +2517,6 @@ async function saveArchiveFile(arch, name) {     // returns true only when the f
 async function runArchive() {
   const month = $('arMonth').value; if (!month) return;
   const plan = archivePlan(month); if (!plan.count) return;
-  if (state.dirty && !FS && !await ask({ok:'Continue'}, 'You have unsaved changes. Save your ledger file after archiving, so the ledger and the archive stay in step. Continue?')) return;
   if (!await ask({ok:'Archive'}, 'Move ' + plan.count + ' reconciled entr' + (plan.count === 1 ? 'y' : 'ies') + ' (through ' + monthLabel(month) + ') out of your ledger into an archive file?\n\nBalances do not change. Keep the archive file safe: it is the only copy of those entries.')) return;
   const name = archiveName(month), arch = buildArchive(month, plan);
   if (!await saveArchiveFile(arch, name)) return;
@@ -2706,7 +2526,7 @@ async function runArchive() {
   const dates = plan.recs.map(r => r.date).sort();
   (d.archives = d.archives || []).push({ file:name, through:month, count:plan.count, from:dates[0], to:dates[dates.length - 1], at:new Date().toISOString() });
   changed();
-  setMsg('Archived ' + plan.count + ' entries to ' + name + '.' + (FS ? '' : ' Now use ' + SAVE_LABEL + ' to save your ledger.'), 'ok');
+  setMsg('Archived ' + plan.count + ' entries to ' + name + '. The cloud ledger is already updated.', 'ok');
 }
 function fillArchive() {
   if (!state.data) return;
@@ -2766,10 +2586,6 @@ function renderArchiveView() {
 function fillFile() {
   fillArchive();
   $('sWhere').textContent = whereText();
-  $('sFsBlock').hidden = !FS; $('sManualBlock').hidden = FS;
-  $('sFileName').textContent = PFILE;
-  $('sLoc').value = lsGet(LOC_KEY) || '';
-  $('sManualText').textContent = 'This browser cannot remember a folder, so the folder is chosen each time: Open a file picks your ledger from the Files app, and ' + SAVE_LABEL + ' lets you choose where it goes (for example iCloud Drive, Dropbox or OneDrive) and replace the old copy. The file name used is ' + PFILE + '. For automatic saving into a folder, use Chrome or Edge on a Mac.';
 }
 function fillSettings() {
   renderCatSettings(); renderPinSettings();
@@ -2782,30 +2598,6 @@ function fillSettings() {
 function noAutoKeyboard() { if (TOUCH && document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }   // opening a form must not pop the keyboard up over its buttons
 function openSettings() { fillSettings(); $('settingsDlg').showModal(); }
 function openFileMenu() { fillFile(); $('fileDlg').showModal(); }
-async function chooseFolder() {
-  try {
-    const parent = await window.showDirectoryPicker({ mode:'readwrite', id:'myledger' });
-    const name = $('sNewFolder').value.trim().replace(/[\\/:*?"<>|]/g, '-');
-    let dir = parent, label = parent.name || 'chosen folder';
-    if (name) { dir = await parent.getDirectoryHandle(name, { create:true }); label = (parent.name || 'chosen folder') + ' \u203a ' + name; }
-    let existing = null, text = '';
-    existing = await fileInDir(dir); if (existing) text = await (await existing.getFile()).text();
-    let loaded = null;
-    if (text.trim()) {
-      loaded = JSON.parse(text);
-      const bad = fileProblem(loaded); if (bad) return setMsg(bad, 'err');
-      if (!await confirmDiscard()) return;
-    }
-    state.dir = dir; state.dirLabel = label; await kvSet('dir', dir); lsSet('ledgerfs.dirLabel', label);
-    if (loaded) { state.handle = existing; await kvSet('handle', existing); adopt(loaded, existing.name); }
-    else {
-      const fh = await dir.getFileHandle(PFILE, { create:true });
-      state.handle = fh; state.fileName = fh.name; state.baseSavedAt = null; await kvSet('handle', fh);
-      if (state.data) await saveToHandle(false); else render();
-    }
-    $('sWhere').textContent = whereText(); $('sNewFolder').value = '';
-  } catch (e) { if (e.name !== 'AbortError') setMsg('Could not choose folder: ' + e.message, 'err'); }
-}
 $('arMonth').addEventListener('change', arPreview);
 $('arGo').addEventListener('click', runArchive);
 $('arView').addEventListener('click', () => { $('fileDlg').close(); renderArchiveView(); $('archDlg').showModal(); });
@@ -2815,7 +2607,6 @@ $('avAcct').addEventListener('change', renderArchiveView);
 $('avSearch').addEventListener('input', renderArchiveView);
 $('avClose').addEventListener('click', () => $('archDlg').close());
 $('btnReload').addEventListener('click', async () => {      // for the home-screen app, which has no refresh button
-  if (state.dirty && FS && state.handle) { try { await saveToHandle(true); } catch (e) { /* the draft below still keeps the changes */ } }
   await persistDraft();
   // Only this app's worker and cache. The site may host other apps (for example the old myLedger), which must not be touched.
   try { if (navigator.serviceWorker) { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.unregister(); } } catch (e) { /* ignore */ }
@@ -2829,29 +2620,23 @@ $('fX').addEventListener('click', () => $('fileDlg').close());
 $('sClose').addEventListener('click', () => $('settingsDlg').close());
 $('sX').addEventListener('click', () => $('settingsDlg').close());
 document.querySelectorAll('#settingsDlg details.sset, #fileDlg details.sset').forEach(d => d.addEventListener('toggle', () => { if (d.open) d.closest('dialog').querySelectorAll('details.sset').forEach(o => { if (o !== d) o.open = false; }); }));   // one section open at a time
-$('sChooseFolder').addEventListener('click', chooseFolder);
 $('sNewLedger').addEventListener('click', startNewLedger);
 $('sOpenFile').addEventListener('click', async () => { $('fileDlg').close(); await openFile(); });
-$('sChooseFile').addEventListener('click', async () => { await chooseSaveFile(); $('sWhere').textContent = whereText(); });
 
 function render() {
   if ($('settingsDlg').open) fillSettings();
   if ($('fileDlg').open) fillFile();
-  $('btnAny').hidden = FS || !TOUCH;
+  $('btnAny').hidden = !TOUCH;
   $('btnSave').hidden = !state.data;
   $('btnSave').textContent = SAVE_LABEL;
 
   // banner
   const b = $('banner'); b.innerHTML = '';
   let text = null, cls = 'ok', withBtn = false, reminder = null;
-  if (state.newerDisk) { text = 'A newer version of ' + (state.fileName || PFILE) + ' was saved elsewhere (' + fmtTime(state.newerDisk) + '). You also have unsaved changes here.'; cls = 'warn'; }
-  else if (state.msg) { text = state.msg; cls = state.msgKind; withBtn = state.msgKind === 'warn'; }
-  else if (state.needsReconnect && (state.handle || state.dir)) { text = 'Tap Reconnect to load the latest from ' + (state.fileName || PFILE) + '.'; cls = 'warn'; }
+  if (state.msg) { text = state.msg; cls = state.msgKind; withBtn = state.msgKind === 'warn'; }
   else if (state.data && state.dirty) {
     cls = 'warn'; withBtn = true;
-    if (FS && state.handle) text = 'Unsaved changes. Autosave in progress (' + state.fileName + ').';
-    else if (FS) text = 'Unsaved changes stored in this browser only. Choose a save file to enable autosave.';
-    else text = 'Unsaved changes (kept in this browser only' + (state.draftAt ? ', last edit ' + fmtTime(state.draftAt) : '') + '). Use ' + SAVE_LABEL + (TOUCH ? ', then save ' + outName() + ' to ' + locText() + ' and choose Replace.' : '.');
+    text = 'Unsaved changes (kept in this browser only' + (state.draftAt ? ', last edit ' + fmtTime(state.draftAt) : '') + '). Use ' + SAVE_LABEL + (TOUCH ? ', then save ' + outName() + ' to ' + locText() + ' and choose Replace.' : '.');
   } else if (state.data && cloudUid && cloudRole === 'viewer') {
     text = 'View only: you can look at this ledger, but your changes will not be saved.'; cls = 'warn';
   } else if (state.data && cloudUid && (reminder = reminderFor())) {
@@ -2862,19 +2647,13 @@ function render() {
   if (text) {
     b.className = 'banner ' + cls;
     const s = document.createElement('span'); s.textContent = text; b.appendChild(s);
-    if (state.newerDisk) {
-      const b1 = document.createElement('button'); b1.className = 'primary'; b1.textContent = 'Load newer file'; b1.onclick = loadNewerDisk; b.appendChild(b1);
-      const b2 = document.createElement('button'); b2.textContent = 'Keep my version'; b2.onclick = keepMine; b.appendChild(b2);
-    } else if (withBtn) {
+    if (withBtn) {
       const btn = document.createElement('button'); btn.className = 'primary';
-      btn.textContent = FS ? (state.handle ? 'Save now' : 'Choose folder') : SAVE_LABEL;
+      btn.textContent = SAVE_LABEL;
       btn.onclick = saveNow; b.appendChild(btn);
     } else if (reminder && reminder.kind === 'cleanup') {
       const btn = document.createElement('button'); btn.className = 'primary'; btn.textContent = 'Done';
       btn.onclick = cleanupDone; b.appendChild(btn);
-    } else if (!state.msg && state.needsReconnect && (state.handle || state.dir)) {
-      const btn = document.createElement('button'); btn.className = 'primary';
-      btn.textContent = 'Reconnect'; btn.onclick = reconnect; b.appendChild(btn);
     }
   } else b.className = '';
 
