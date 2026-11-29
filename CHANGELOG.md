@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.7.16 (2026-11-29)
+- Fix: accepting an invitation again (after the member row exists) no longer fails with "Missing or insufficient permissions"; it opens the shared ledger.
+
 ## 0.7.15 (2026-11-29)
 - Fix: a person who opens an invitation link now joins that ledger, instead of first being given a new empty ledger of their own.
 - Fix: a shared ledger that reads back empty is no longer overwritten with a blank copy. Only a ledger the person has just created is seeded.
