@@ -272,6 +272,7 @@ Whenever the help text names a button by its icon, show the icon the way the but
 - **Size:** about three-quarters of the real button (about 25 x 21 px, icon 12 px), so it reads as a button inside a line of text.
 - **Alignment:** the bottom edge of the chip sits on the text baseline, level with the bottom of lowercase letters such as c, r and e (`vertical-align: baseline`).
 - **Markup:** `<span class="kicon">` wrapping the icon's `<svg class="ico">` (`kicon primary` for the blue button). The CSS for these is in the style block of `index.html`, next to `button.icon`, and the icon paths are in `ICONS`.
+- **Colour:** a chip takes the colour of its real button: the blue primary, the red danger style for Stop and Delete, and the tonal grey for the rest.
 - **Labelled buttons:** when the real button has text (such as "+ New item"), the chip shows the same text in the same colours, at the same reduced size.
 - **Wording:** write "press [icon]" with no icon name after it. Name the icon only where the reader needs to tell two similar icons apart.
 - **Scope:** every help text and instruction that names a button by its icon (recurring items, the Accounts pencil and + buttons, the Investments pages and any later page) uses this design.

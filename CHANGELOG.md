@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.7.5 (2026-11-28)
+- The Stop icon in the recurring-items help is red, like the Stop button.
+
 ## 0.7.4 (2026-11-28)
 - The first recurring-items help bullet shows a blue "+ New item" chip, like the real button.
 
