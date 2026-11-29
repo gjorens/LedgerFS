@@ -498,7 +498,7 @@
 
   <details class="sset">
     <summary>Privacy lock</summary>
-    <p class="small" style="margin:8px 0 0">A PIN that hides chosen tabs from anyone looking over your shoulder or using your open device. The tab locks again when you leave it, when the app goes into the background, and after 5 minutes without use. It keeps the page out of sight; it does not encrypt the data in the cloud. Forgot the PIN? Press Forgot the PIN?; you must be signed in to this ledger.</p>
+    <p class="small" style="margin:8px 0 0">A PIN that hides chosen tabs from anyone looking over your shoulder or using your open device. The tab locks again when you leave it, when the app goes into the background, and after 5 minutes without use. It keeps the page out of sight; it does not encrypt the data in the cloud. Forgot the PIN? removes the lock for everyone and signs this device out.</p>
     <div class="small" id="pinState" style="margin:6px 0"></div>
     <div id="pinCurRow"><label class="lbl" for="pinCur">Current PIN</label><input id="pinCur" type="text" class="pinbox" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore maxlength="40"></div>
     <label class="lbl" for="pinNew" id="pinNewLbl">Choose a PIN</label><input id="pinNew" type="text" class="pinbox" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore maxlength="40">
@@ -601,7 +601,8 @@
       <ul>
         <li><b>Settings > Privacy lock</b>: choose a PIN and the tabs it covers. A locked tab asks for the PIN, and locks again when you leave it, when the app goes into the background, or after 5 minutes without use.</li>
         <li>The lock hides the page. It does not encrypt your data.</li>
-        <li><b>Forgot the PIN?</b> (on the lock screen or in Settings) turns the lock off without the PIN. You must be signed in to the ledger, and the lock is then off for everyone who shares it. Your data does not change. A Viewer cannot do this.</li>
+        <li><b>Forgot the PIN?</b> (on the lock screen or in Settings) turns the lock off for everyone who shares the ledger, then signs this device out. Your data does not change. To open the ledger again you sign in with Google. A Viewer cannot do this.</li>
+        <li>Turning the lock on or off does not sign anyone out. Sleeping the device or switching away from the app locks the locked tabs and closes any open window.</li>
       </ul>
       <h4>Settings</h4>
       <ul>
@@ -1070,8 +1071,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.7.5';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-28 22:10';
+const APP_VERSION = '0.7.6';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-28 22:30';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -2797,10 +2798,11 @@ function renderLock(box, v) {
   });
   if (!TOUCH) setTimeout(() => i.focus(), 50);
 }
+function closeDialogs() { document.querySelectorAll('dialog[open]').forEach(d => d.close()); }   // an open window can show locked data, so sleep and background close it
 function relockAll() { if (!state.unlocked.size) return; state.unlocked.clear(); if (state.data && isLocked(curView())) render(); }
 ['pointerdown', 'keydown'].forEach(e => document.addEventListener(e, () => { state.lastAct = Date.now(); }, true));
 setInterval(() => { if (state.unlocked.size && Date.now() - state.lastAct > 5 * 60000 && !document.querySelector('dialog[open]')) relockAll(); }, 20000);
-document.addEventListener('visibilitychange', () => { if (document.hidden && !document.querySelector('dialog[open]')) relockAll(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { closeDialogs(); relockAll(); } });   // sleep or switching away always locks, even with a window open
 
 /* settings: choose the PIN and the tabs it covers */
 function renderPinSettings() {
@@ -2819,11 +2821,14 @@ $('pinSave').addEventListener('click', async () => {
   const salt = np || !c ? uid() : c.salt, hash = np || !c ? await pinHash(np, salt) : c.hash;
   state.data.settings.pin = { salt, hash, tabs }; state.unlocked = new Set(VIEWS.filter(v => tabs.includes(v.id) && v.id === curView()).map(v => v.id)); changed(); renderPinSettings(); $('pinMsg').className = 'small'; $('pinMsg').textContent = 'Saved.';
 });
-// Forgot the PIN: no PIN is needed, but the person must be signed in to this ledger (the lock is not encryption, so it only stops casual viewing)
+// Forgot the PIN: removes the lock for everyone who shares the ledger, then signs this device out.
+// The next person needs the Google sign-in to open the ledger, so this does not open it to anyone at the device.
 async function pinForgot() {
   if (isViewer()) return ask({ ok:'OK' }, 'Only an Owner or Editor can turn the privacy lock off.');
-  if (!await ask({ ok:'Turn the lock off', danger:1 }, 'Turn the privacy lock off without the PIN?\n\nAnyone using this signed-in ledger can then open the locked tabs. Your data is not changed, and the lock is off for everyone who shares this ledger.')) return;
-  delete state.data.settings.pin; state.unlocked.clear(); changed(); render();
+  if (!await ask({ ok:'Remove the lock and sign out', danger:1 }, 'Forgot the PIN?\n\nThis removes the privacy lock for everyone who shares this ledger, then signs you out on this device.\n\nTo open the ledger again you will sign in with Google. Your data is not changed.')) return;
+  delete state.data.settings.pin; state.unlocked.clear();
+  try { await Store.commit(state.data); } catch (e) { cloudSaveFailed(e); return; }   // the removal must be saved before signing out
+  await signOut();
 }
 $('pinForgotBtn').addEventListener('click', pinForgot);
 $('pinOffBtn').addEventListener('click', async () => {
