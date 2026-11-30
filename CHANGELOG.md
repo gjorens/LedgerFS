@@ -2,6 +2,10 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.8.1 (2026-11-30)
+- Undo: choose any of the last 12 reconciled statements from a list and undo only that one, instead of only the most recent. Card accounts show periods as "Statement date Oct 24, 2026".
+- Deleting a reconciled item now asks you to undo that statement first.
+
 ## 0.8.0 (2026-11-30)
 - A statement can be marked only when every item up to its closing date is ticked, and its opening balance matches the closing balance of the statement before it.
 - If the ticked items differ from the statement, the app offers a prefilled reconciliation adjustment (dated the closing day) to add and tick, instead of marking with a difference.

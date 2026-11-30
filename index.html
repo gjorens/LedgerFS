@@ -1078,8 +1078,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.8.0';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-30 11:10';
+const APP_VERSION = '0.8.1';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-30 11:25';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -1279,6 +1279,8 @@ function stmtEnd(a, ym) {
   return me.slice(0, 8) + (day < me.slice(8) ? day : me.slice(8));
 }
 function stmtLabel(a, ym) { return a && a.stmtDay ? 'closing ' + fmtDate(stmtEnd(a, ym)) : monthLabel(ym); }
+// How a reconciled period is named to the person: card accounts by statement date, others by month.
+function periodLabel(a, ym) { return a && a.stmtDay ? 'Statement date ' + fmtDate(stmtEnd(a, ym)) : monthLabel(ym); }
 function stmtStart(a, ym) { return addDays(stmtEnd(a, addMonths(ym + '-01', -1).slice(0, 7)), 1); }
 function stmtOf(a, date) {              // the statement (closing month) a date falls in
   const ym = date.slice(0, 7);
@@ -4405,11 +4407,13 @@ function renderRecon() {
   }
 
   const hist = $('reconHistory'); hist.innerHTML = '';
-  const mine = Object.values(d.reconciliations).filter(v => v.accountId === a.id).sort((x, y) => x.completedAt < y.completedAt ? -1 : 1);
-  if (mine.length) {
-    const last = mine[mine.length - 1];
+  const mine = Object.values(d.reconciliations).filter(v => v.accountId === a.id).sort((x, y) => (x.month < y.month ? 1 : -1)).slice(0, 12);
+  if (mine.length) {                                   // any of the last 12 reconciled periods can be undone (only that period)
     const holder = document.createElement('div'); holder.style.marginTop = '10px';
-    holder.appendChild(miniBtn('Undo last reconciliation', () => reopenMonth(last.month)));
+    const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Reconciled statement to undo');
+    for (const v of mine) { const o = document.createElement('option'); o.value = v.month; o.textContent = periodLabel(a, v.month); sel.appendChild(o); }
+    holder.appendChild(sel);
+    holder.appendChild(miniBtn('Undo this statement', () => reopenMonth(sel.value)));
     hist.appendChild(holder);
   }
 }
@@ -4461,7 +4465,7 @@ async function finishRecon() {
 }
 async function reopenMonth(month) {
   const a = acct();
-  if (!await ask({ok:'Undo reconciliation',danger:1}, 'Undo the reconciliation of the statement ' + stmtLabel(a, month) + ' for ' + acctLabel(a) + '? Its items will be marked as not reconciled again.')) return;
+  if (!await ask({ok:'Undo reconciliation',danger:1}, 'Undo the reconciliation of ' + periodLabel(a, month) + ' for ' + acctLabel(a) + '? Its items will be marked as not reconciled again, and you can redo it.')) return;
   for (const r of state.data.records) if (r.accountId === a.id && r.reconciled === month) { delete r.reconciled; delete r.reconAmt; }
   delete state.data.reconciliations[a.id + '|' + month];
   changed();
@@ -4812,7 +4816,7 @@ async function deleteRecord(id) {
   const other = otherLeg(r);
   const done = [r, other].find(x => x && x.reconciled);
   if (done) {                            // a reconciled item is part of a statement the bank has confirmed: reopen that statement first
-    await ask({alert:1}, 'This ' + (other ? 'transfer' : 'item') + ' was reconciled with the ' + stmtLabel(acctById(done.accountId), done.reconciled) + ' statement, so it cannot be deleted.\n\nUndo that reconciliation (and any later ones for this account) first, then delete it.');
+    await ask({alert:1}, 'This ' + (other ? 'transfer' : 'item') + ' was reconciled with the ' + stmtLabel(acctById(done.accountId), done.reconciled) + ' statement, so it cannot be deleted.\n\nUndo that statement first (Monthly reconciliation, choose it from the list, then Undo this statement), then delete it.');
     return;
   }
   const msg = other
