@@ -2,6 +2,11 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.8.0 (2026-11-30)
+- A statement can be marked only when every item up to its closing date is ticked, and its opening balance matches the closing balance of the statement before it.
+- If the ticked items differ from the statement, the app offers a prefilled reconciliation adjustment (dated the closing day) to add and tick, instead of marking with a difference.
+- Each reconciled statement stores its opening balance and closing date.
+
 ## 0.7.23 (2026-11-30)
 - Reconciled items cannot be deleted. The app stops and asks you to undo that statement's reconciliation (and any later ones for the account) first. This applies to a transfer if either side was reconciled.
 

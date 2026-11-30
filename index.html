@@ -1078,8 +1078,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.7.23';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-30 10:40';
+const APP_VERSION = '0.8.0';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-30 11:10';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -3344,7 +3344,7 @@ function openNew(o) {                     // the one place every new item starts
   renderEntry();
   $('type').value = 'regular'; $('rFreq').value = 'once';
   $('date').value = o.date || todayStr();
-  $('amount').value = ''; $('text').value = ''; $('rEnd').value = '';
+  $('amount').value = o.amount !== undefined ? o.amount : ''; $('text').value = o.text || ''; $('rEnd').value = '';
   syncCats($('cat'));
   $('typeWrap').hidden = !!o.missed; $('freqWrap').hidden = !!o.missed;
   $('nAgain').hidden = !!o.missed;
@@ -4443,10 +4443,19 @@ async function finishRecon() {
   const S = reconSums(reconItems());
   if (S.diff === null) { await ask({alert:1}, 'Enter the closing balance from your bank statement first.'); return; }
   if (!S.ticked.length) { await ask({alert:1}, 'Tick the items that appear on the statement first.'); return; }
-  if (S.diff !== 0 && !await ask({ok:'Reconcile anyway'}, 'There is still a difference of ' + dfmt(S.diff) + '.\n\nMark the statement ' + stmtLabel(a, R.month) + ' as reconciled anyway?')) return;
+  // A sealed period must be complete: every live item up to the closing date is ticked (or moved to a later date) before marking.
+  if (S.rest.length) { await ask({alert:1}, S.rest.length + ' item' + (S.rest.length === 1 ? ' up to' : 's up to') + ' the closing date ' + (S.rest.length === 1 ? 'is' : 'are') + ' not ticked. Tick ' + (S.rest.length === 1 ? 'it' : 'them') + ', or move ' + (S.rest.length === 1 ? 'it' : 'them') + ' to a later date, before marking the statement.'); return; }
+  // The opening balance must be the closing balance of the period before it, so the periods chain together.
+  const prev = Object.values(d.reconciliations).filter(v => v.accountId === a.id && v.month < R.month).sort((x, y) => (x.month < y.month ? 1 : -1))[0];
+  if (prev && Math.abs(S.opening - cents(prev.statementBalance)) !== 0) { await ask({alert:1}, 'The opening balance (' + dfmt(S.opening) + ') does not match the closing balance of the statement ' + stmtLabel(a, prev.month) + ' (' + dfmt(cents(prev.statementBalance)) + '). Check that earlier statement before marking this one.'); return; }
+  if (S.diff !== 0) {                              // not balanced: offer an adjustment, prefilled, to be checked and added as a ticked item
+    if (await ask({ok:'Add adjustment'}, 'The ticked items differ from the statement by ' + dfmt(S.diff) + '.\n\nAdd a reconciliation adjustment for that amount, dated ' + fmtDate(stmtEnd(a, R.month)) + '? Check it, add it, then press Mark month reconciled again.'))
+      openNew({ missed:true, title:'Reconciliation adjustment', text:'Reconciliation adjustment', amount:(S.diff / 100) * sgn(a), date:stmtEnd(a, R.month),
+        note:'The amount is the difference from the statement. Add it to balance the statement, then mark the month again.' });
+    return;
+  }
   for (const r of S.ticked) { r.reconciled = R.month; r.reconAmt = cents(r.amount); }
-  for (const r of S.rest) delete r.reconAmt;      // not on the statement, so counted in full again
-  d.reconciliations[key] = { accountId:a.id, month:R.month, statementBalance:S.stmtCents / 100, difference:S.diff / 100, itemCount:S.ticked.length, completedAt:new Date().toISOString() };
+  d.reconciliations[key] = { accountId:a.id, month:R.month, statementBalance:S.stmtCents / 100, difference:0, itemCount:S.ticked.length, openingBalance:S.opening / 100, closingDate:stmtEnd(a, R.month), completedAt:new Date().toISOString() };
   R.ticked.clear(); R.stmt = '';
   changed();
 }
