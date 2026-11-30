@@ -205,6 +205,15 @@ Goal: SongTrak keeps its own data and its own Firebase project, and both apps ru
 - Make every version bump do three things: the version on screen, the build time, and the changelog entry.
 - Update comments in the rules file when the rules are tested, and keep the rule logic unchanged in that commit.
 
+**Running both apps side by side**
+- Give SongTrak its own Firebase project. Sign-in, rules and invitations belong to one project, so each app is signed in to separately.
+- Give each app its own web address (a separate GitHub Pages repo or path). Browser storage and service-worker scope are per address, so two apps on one address would share data and cache.
+- Give SongTrak its own service-worker cache name, not `ledgerfs-cache`. Its Reload button clears only its own registration and cache (section 9).
+- Prefix every localStorage key with the app's name (for example the pending-join key), so the apps never read each other's state.
+- Give each app its own manifest, name and icons, so both can be installed to the Home Screen side by side.
+- Label backup files with the app name, and make restore refuse a file from the other app.
+- Test on one device: install both, sign in to each, clear one app's cache, and confirm the other is unchanged.
+
 **Ask first**
 - What SongTrak saves, and how much of it is shared. Decide the sections before the data model is final.
 - Whether any page of SongTrak has no data yet. An empty page is easy to share wrongly, so add its sharing checkbox only when it holds data.
