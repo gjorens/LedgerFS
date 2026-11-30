@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.8.6 (2026-11-30)
+- Fix: the reconciliation summary was blank after 0.8.4 because the ledger balance line used a variable that had been removed. Restored.
+
 ## 0.8.5 (2026-11-30)
 - "Add missed item" can add a transfer. It creates both sides and ticks this account's side.
 
