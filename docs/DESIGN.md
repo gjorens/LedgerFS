@@ -258,9 +258,11 @@ Data v7: `holdings[{id,accountId,symbol,shares,cur,avgCost,cost}]` and `instrume
 ## 16. LedgerFS: the Store (0.2.0)
 - All ledger data goes through one Store (see the block between `// STORE-BEGIN` and `// STORE-END` in `index.html`). The screens still read and write `state.data`.
 - The Store turns `state.data` into documents (one per entry, rule, account and so on; see the comment at the top of the block), keeps the last copy it saw, and writes only what differs. Positions in lists are kept as a stable sequence number, so deleting one item does not rewrite the rest.
-- Milestone 2 uses an in-memory backend. Milestone 3 adds Firestore behind the same interface.
+- Milestone 2 used an in-memory backend; Firestore now sits behind the same interface (section 21).
 
 ## 12a. Testing LedgerFS
+- `tests/firestore-rules/`: 37 rules cases against the Firestore emulator (`npm test`, needs Java and Node). Passed 37 of 37 on the owner's Mac; see `docs/firestore-rules-test.md`.
+- `python3 tests/privacy-lock-test.py` and `tests/fx-rate-test.py`: section 19 and section 20.
 - `node --test tests/`: Store unit tests. They read the Store block from `index.html`, so they test the shipped code.
 - `python3 tests/browser-test.py file:///.../index.html [file:///.../baseline/index.html] [screenshot-dir]`: loads the sample ledger through the file picker in Chrome and checks the Store against the screens, the one-document writes, the New item form, a reload, and (with the baseline URL) a pixel comparison of the first screen. Needs Playwright and Chrome.
 
@@ -294,4 +296,19 @@ Whenever the help text names a button by its icon, show the icon the way the but
 - Frankfurter addresses: `api.frankfurter.dev/v1/latest` first, `api.frankfurter.app/latest` as the fallback. Both were chosen because they answer from a browser (checked in the earlier price test).
 - The 1.40 value is a placeholder only; the page says so until a real rate is known.
 - `tests/fx-rate-test.py` checks the success, file-override, manual and failure paths in a headless browser.
+
+## 21. Sharing and cloud data (0.7.x)
+- **Roles and sections.** Owner, editor and viewer. A member can be limited to the Accounts section (accounts, entries, rules, reconciliations) or the Investments section (portfolios, holdings, instruments, investment days). Categories, vehicles, services and meta are always open. `VIEWS[].section` links each tab to its section.
+- **Layout.** `ledgers/{id}/{collection}/{docId}` holds `{seq, json}`. `ledgers/{id}/members/{uid}` holds `{role, restricted, email, inviteId}`. `invites/{id}` and `users/{uid}` (the ledgers a person can open) are described in `docs/FIREBASE-CONVERSION.md`, section 4.
+- **Rules.** `firestore.rules` (version 2) denies by default. The first person to create a ledger becomes its owner. Invitations are readable by owners and by the invited email. The rules are deployed to the `ledgerfs` project, and the fingerprint is checked before each deploy.
+- **Joining.** A pending join is stored before sign-in and offered after it. Joining reads the member row first and writes it only if it is missing, because viewers cannot rewrite it. A blank ledger is never written over a shared ledger that is empty.
+- **Leaving and removal.** Leaving removes the ledger from the person's list. A removal shows up as `permission-denied` on the person's own member listener (`watchMember`), and the app then reopens the next ledger at once.
+- **Restrictions.** A hidden section shows a notice that the owner hid it, and the notice updates live.
+- **Viewers.** Settings are read-only, edit buttons are locked, and a refused save is reported. The rules remain the real protection.
+- **Invitations** for a ledger the person already belongs to are not listed.
+- **Known limits.** The last-owner check is in the app only. A removed creator can rejoin through the first-owner rule. Invitations and sharing work only inside one Firebase project.
+
+## 22. Rollout to other people (Unreleased)
+- Each person who keeps their own ledgers needs their own Firebase project, their own copy of the app and their own config in `index.html`. `scripts/new-instance.sh` automates the project, database, web app, config and rules. `scripts/deploy-rules.sh` redeploys the rules only.
+- The steps and the manual console work are in `docs/ROLLOUT.md`. The scripts were syntax-checked and the config patch was tested on a copy; they have not yet been run end to end against Firebase.
 
