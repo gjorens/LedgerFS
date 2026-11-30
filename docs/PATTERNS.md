@@ -4,7 +4,7 @@ Source: myLedger v4.39, a single-file `index.html` (vanilla JS, no build step, n
 
 How to use this file: paste it into the other project and say which sections to apply. Code is shown with `APP` placeholders (app name, file name, data type). Replace `state.data` and the `render()` function with your own. The patterns do not depend on ledger or accounting logic.
 
-> **Status (LedgerFS, 0.7.13):** this guide describes the file-saving version of myLedger, which is what the other app still uses. LedgerFS itself is cloud-only now (Firestore, Google sign-in, sharing); the file-handle and folder sections (2.1, 2.3 to 2.5, 3) do not apply to it. For the cloud version and how to convert a file-saving app, read `docs/FIREBASE-CONVERSION.md`. The UI, testing, and gotchas sections (6 to 12) still apply to both.
+> **Status (LedgerFS, 0.7.21):** this guide describes the file-saving version of myLedger, which is what the other app still uses. LedgerFS itself is cloud-only now (Firestore, Google sign-in, sharing); the file-handle and folder sections (2.1, 2.3 to 2.5, 3) do not apply to it. For the cloud version and how to convert a file-saving app, read `docs/FIREBASE-CONVERSION.md`; for the cloud-era reuse points, see section 13 below. The UI, testing, and gotchas sections (6 to 12) still apply to both.
 
 Contents
 1. Architecture and conventions
@@ -522,7 +522,7 @@ Run with `TZ=America/Toronto node tests.js` (date logic depends on the time zone
 - `queryPermission` is silent, `requestPermission` needs a tap. After a restart the first save needs a "Reconnect" tap.
 - Native `confirm()` titles show the site name; use the in-app `ask()` and remember every caller is async.
 - A handler that awaits must call `preventDefault()` before the first `await`.
-- All of a user's GitHub Pages repos share one origin (`USER.github.io`), so IndexedDB and localStorage are shared between apps. **Prefix the IndexedDB database name and every localStorage key with the app name**, or two apps will overwrite each other's draft and file handle.
+- All of a user's GitHub Pages repos share one origin (`USER.github.io`), so IndexedDB and localStorage are shared between apps. **Prefix the IndexedDB database name and every localStorage key with the app name**, or two apps will overwrite each other's draft and file handle. For two apps on the same site, see `docs/FIREBASE-CONVERSION.md`, section 14.
 - Always show the version/build in the UI; it is the first thing to check when something "didn't change" (cached old file).
 - Dark mode: re-check every colour on both themes; text on filled buttons needs its own dark override.
 
@@ -539,3 +539,23 @@ Run with `TZ=America/Toronto node tests.js` (date logic depends on the time zone
 7. If using Brave on a Mac, set up the Automator folder action (section 9).
 8. Set up the Node harness and one Playwright script (section 10) before the first feature is added.
 9. Keep `CHANGELOG.md`, `README.md`, `ROADMAP.md` current; bump the version constants every time.
+
+---
+
+## 13. Cloud version: what carries over (LedgerFS)
+
+LedgerFS keeps the UI, testing and gotchas sections and replaces the file handling with the Store seam and Firestore. Reuse these as they are:
+
+- **Dialogs (section 6):** the in-app `ask()` dialog, used for every confirm, and the signed-out gate.
+- **Look and feel (section 7):** the CSS tokens, buttons and icon chips. Icons are reused in help text (`DESIGN.md`, section 17).
+- **PWA (section 8):** manifest, service worker and icons. In LedgerFS the service worker is network-first with a cache fallback, and its Reload button clears only its own cache.
+- **Testing (section 10):** the Node harness reads the shipped code. The Playwright checks cover the signed-out screen, the privacy lock and the rate. The Firestore rules run in the emulator (`docs/firestore-rules-test.md`).
+- **Gotchas (section 11):** version and build on screen, and key prefixes. The file-type, Brave and folder items no longer apply.
+
+Replace these with the cloud equivalents:
+
+- Open and save (sections 2.2 to 2.5) become the Store (`DESIGN.md`, section 16) and the Firestore backend.
+- Keeping devices in step (section 3) becomes live updates through `onSnapshot` and `Store.applyRemote` (`FIREBASE-CONVERSION.md`, section 7).
+- Safety nets (section 4) become the backup reminder and the refused-save alert.
+- The Mac Automator helper (section 9) is not needed for LedgerFS, because backups are downloads.
+
