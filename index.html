@@ -1078,8 +1078,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.8.4';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-30 15:15';
+const APP_VERSION = '0.8.5';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-30 15:25';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -3348,7 +3348,7 @@ function openNew(o) {                     // the one place every new item starts
   $('date').value = o.date || todayStr();
   $('amount').value = o.amount !== undefined ? o.amount : ''; $('text').value = o.text || ''; $('rEnd').value = '';
   syncCats($('cat'));
-  $('typeWrap').hidden = !!o.missed; $('freqWrap').hidden = !!o.missed;
+  $('typeWrap').hidden = false; $('freqWrap').hidden = !!o.missed;   // a missed item can be a transfer; it is always a single entry
   $('nAgain').hidden = !!o.missed;
   $('nTitle').textContent = o.title || 'New item';
   $('nNote').textContent = o.note || '';
@@ -4781,8 +4781,10 @@ $('newForm').addEventListener('submit', async ev => {
   if (freq === 'once') {
     if (X) {                                 // two offsetting entries, one in each account
       const amt = Math.abs(amount), tid = uid();
-      state.data.records.push({ id:uid(), accountId:from, text: xferText(A, B), category:'', amount:-amt, date, createdAt:now, deleted:false, deletedAt:null, transferId:tid });
-      state.data.records.push({ id:uid(), accountId:to, text: xferText(A, B), category:'', amount:amt, date, createdAt:now, deleted:false, deletedAt:null, transferId:tid });
+      const legOut = { id:uid(), accountId:from, text: xferText(A, B), category:'', amount:-amt, date, createdAt:now, deleted:false, deletedAt:null, transferId:tid };
+      const legIn = { id:uid(), accountId:to, text: xferText(A, B), category:'', amount:amt, date, createdAt:now, deleted:false, deletedAt:null, transferId:tid };
+      state.data.records.push(legOut, legIn);
+      if (ctx.missed) state.recon.ticked.add((from === state.accountId ? legOut : legIn).id);   // tick this account's side only
     } else {
       const rec = { id:uid(), accountId:state.accountId, text, category:catValue($('cat')), amount, date, createdAt:now, deleted:false, deletedAt:null };
       state.data.records.push(rec);
