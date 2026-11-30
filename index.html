@@ -1078,8 +1078,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.8.2';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-30 14:40';
+const APP_VERSION = '0.8.3';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-30 14:50';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -3410,10 +3410,10 @@ function renderTable(A, P) {
   }
 
   let lastYm = null;
-  const monthDiv = (ym, bf, kind) => {  // a period bar: the month, then the balance forward into it
+  const monthDiv = (ym, bf, kind) => {  // a period bar: the month, then the period's opening balance
     const tr = document.createElement('tr'); tr.className = 'mdiv';
     const t1 = document.createElement('td'); t1.colSpan = 3; t1.textContent = monthLabel(ym); tr.appendChild(t1);
-    const t2 = document.createElement('td'); t2.colSpan = 2; t2.className = 'bf'; t2.textContent = 'Balance forward (' + kind + ')'; tr.appendChild(t2);
+    const t2 = document.createElement('td'); t2.colSpan = 2; t2.className = 'bf'; t2.textContent = 'Opening balance (' + kind + ')'; tr.appendChild(t2);
     const t3 = document.createElement('td'); t3.className = 'num'; t3.textContent = dfmt(bf); tr.appendChild(t3);
     return tr;
   };

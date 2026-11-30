@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.8.3 (2026-11-30)
+- Period bars say "Opening balance (actual)" or "(projected)", the bank's term, instead of "Balance forward".
+
 ## 0.8.2 (2026-11-30)
 - Each period bar in the ledger shows the balance forward into that period, marked (actual) or (projected). The separate starting-point row now appears only before any statement is reconciled.
 
