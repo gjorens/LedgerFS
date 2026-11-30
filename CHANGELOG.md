@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.8.4 (2026-11-30)
+- Fix: the reconciliation summary starts each statement from its own opening balance: the closing balance of the latest sealed statement before it, or the account's starting balance. Before, it always started from the latest sealed statement, so earlier periods showed a false difference.
+
 ## 0.8.3 (2026-11-30)
 - Period bars say "Opening balance (actual)" or "(projected)", the bank's term, instead of "Balance forward".
 

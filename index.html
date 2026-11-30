@@ -1078,8 +1078,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.8.3';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-30 14:50';
+const APP_VERSION = '0.8.4';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-30 15:15';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -4353,11 +4353,15 @@ function reconItems() {               // unreconciled, live entries up to the en
   const a = acct(), end = stmtEnd(a, state.recon.month);
   return state.data.records.filter(r => r.accountId === a.id && !r.deleted && !r.reconciled && r.date <= end).sort(cmp);
 }
+// The opening balance of statement ym: the closing balance of the latest sealed statement before it, or the account's starting balance.
+function periodOpening(a, ym) {
+  const prev = Object.values(state.data.reconciliations).filter(v => v.accountId === a.id && v.month < ym).sort((x, y) => (x.month < y.month ? 1 : -1))[0];
+  return prev ? cents(prev.statementBalance) : cents(a.startingBalance);
+}
 function reconSums(items) {
   const d = state.data, R = state.recon, a = acct();
   const mine = d.records.filter(r => r.accountId === a.id && !r.deleted);
-  const base0 = anchorOf(a).base;
-  const opening = base0 + mine.filter(r => r.reconciled).reduce((s, r) => s + cents(r.amount), 0);
+  const opening = periodOpening(a, R.month);
   const ticked = items.filter(r => R.ticked.has(r.id));
   const tickedSum = ticked.reduce((s, r) => s + cents(r.amount), 0);
   const cleared = opening + tickedSum;
