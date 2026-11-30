@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.7.23 (2026-11-30)
+- Reconciled items cannot be deleted. The app stops and asks you to undo that statement's reconciliation (and any later ones for the account) first. This applies to a transfer if either side was reconciled.
+
 ## 0.7.22 (2026-11-30)
 - Fix: the running balance after "Mark month reconciled" no longer moves when an earlier reconciled item was deleted. The balance now counts only live, reconciled items, the same as the register.
 - Reconciliation: a warning line appears in the summary if a reconciled item's amount no longer matches the amount it was reconciled at. Check it before marking the month.

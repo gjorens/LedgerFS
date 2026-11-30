@@ -1078,8 +1078,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.7.22';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-30 10:30';
+const APP_VERSION = '0.7.23';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-30 10:40';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -4801,6 +4801,11 @@ async function deleteRecord(id) {
   const r = state.data.records.find(x => x.id === id);
   if (!r || r.deleted) return;
   const other = otherLeg(r);
+  const done = [r, other].find(x => x && x.reconciled);
+  if (done) {                            // a reconciled item is part of a statement the bank has confirmed: reopen that statement first
+    await ask({alert:1}, 'This ' + (other ? 'transfer' : 'item') + ' was reconciled with the ' + stmtLabel(acctById(done.accountId), done.reconciled) + ' statement, so it cannot be deleted.\n\nUndo that reconciliation (and any later ones for this account) first, then delete it.');
+    return;
+  }
   const msg = other
     ? 'Delete this transfer? Both sides (here and in ' + acctLabel(acctById(other.accountId)) + ') stay in the file marked as deleted, and balances adjust.'
     : 'Delete "' + r.text + '"? It stays in the file marked as deleted, and later balances adjust.';
