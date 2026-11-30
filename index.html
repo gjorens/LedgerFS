@@ -1078,8 +1078,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.7.21';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-29 16:32';
+const APP_VERSION = '0.7.22';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-30 10:30';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -1293,7 +1293,8 @@ function anchorOf(a) {
   for (const v of Object.values(state.data.reconciliations)) if (v.accountId === a.id && (!last || v.month > last.month)) last = v;
   if (!last) return { base:cents(a.startingBalance), month:null };
   let inStmt = 0;
-  for (const r of state.data.records) if (r.accountId === a.id && typeof r.reconAmt === 'number') inStmt += r.reconAmt;
+  // Only live, reconciled items: a deleted item keeps its reconAmt, but balanceOf leaves it out, so counting it here shifted the balance.
+  for (const r of state.data.records) if (r.accountId === a.id && !r.deleted && r.reconciled && typeof r.reconAmt === 'number') inStmt += r.reconAmt;
   return { base:cents(last.statementBalance) - inStmt, month:last.month };
 }
 const balanceOf = a => anchorOf(a).base + state.data.records.reduce((s, r) => (r.accountId === a.id && !r.deleted) ? s + cents(r.amount) : s, 0);
@@ -4413,6 +4414,9 @@ function renderRecon() {
   }
 }
 
+function reconMismatches(a) {          // reconciled, live items whose stored statement amount no longer equals their amount
+  return state.data.records.filter(r => r.accountId === a.id && !r.deleted && r.reconciled && typeof r.reconAmt === 'number' && r.reconAmt !== cents(r.amount));
+}
 function updateReconSummary() {
   const S = reconSums(reconItems());
   const box = $('reconSummary'); box.innerHTML = '';
@@ -4429,6 +4433,8 @@ function updateReconSummary() {
   if (S.diff !== null) line(S.diff === 0 ? 'Difference: balanced' : 'Difference', dmoney(S.diff), 'total ' + (S.diff === 0 ? 'good' : 'bad'));
   line('Not ticked / not on the statement (' + S.rest.length + ')', dmoney(S.restSum));
   line((isLiab(acct()) ? 'Ledger amount owing at ' : 'Ledger balance at ') + fmtDate(stmtEnd(acct(), state.recon.month)), dmoney(S.ledgerEnd));
+  const bad = reconMismatches(acct());
+  if (bad.length) line(bad.length + ' reconciled item' + (bad.length === 1 ? ' does' : 's do') + ' not match the amount they were reconciled at. Check them before marking.', '', 'total bad');
 }
 
 async function finishRecon() {

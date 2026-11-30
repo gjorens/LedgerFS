@@ -2,6 +2,10 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.7.22 (2026-11-30)
+- Fix: the running balance after "Mark month reconciled" no longer moves when an earlier reconciled item was deleted. The balance now counts only live, reconciled items, the same as the register.
+- Reconciliation: a warning line appears in the summary if a reconciled item's amount no longer matches the amount it was reconciled at. Check it before marking the month.
+
 ## Unreleased (rollout tools and documents)
 - Rollout scripts: `scripts/new-instance.sh` creates a Firebase project for a new person, registers the web app, writes its config into `index.html`, and deploys the rules. `scripts/deploy-rules.sh` deploys the rules and prints a fingerprint to compare. Both stop with a message at any step they cannot finish.
 - Docs: `docs/ROLLOUT.md` (setting up another person's copy, step by step). `docs/FIREBASE-CONVERSION.md` updated: rules tested (37 of 37) and deployed, viewer lock tested, cross-project limit, two-account checklist (section 13), and a handoff for converting SongTrak (section 14).
