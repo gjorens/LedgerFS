@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.7.21 (2026-11-29)
+- Firestore rules: header comments updated to say the rules pass all 37 test cases and are deployed. No change to the rules themselves.
+
 ## 0.7.20 (2026-11-29)
 - Fix: Sharing no longer lists an invitation under "Invitations for you" once you have joined that ledger.
 

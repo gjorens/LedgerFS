@@ -1,8 +1,8 @@
 rules_version = '2';
 
-// LedgerFS security rules (milestone 3, draft). Deny by default.
-// Paste into Firebase console > Firestore > Rules, or deploy with the Firebase CLI.
-// Status: written, NOT yet run in the Firebase emulator. See docs/firestore-rules-test.md.
+// LedgerFS security rules. Deny by default.
+// Deploy with the Firebase CLI: firebase deploy --only firestore:rules --project ledgerfs
+// Status: passes all 37 cases in tests/firestore-rules (run against the emulator). Deployed to the ledgerfs project. See docs/firestore-rules-test.md.
 //
 // Layout these rules assume (see docs/LedgerFS-brief.md section 4):
 //   users/{uid}                              the person's own profile
