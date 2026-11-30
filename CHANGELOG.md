@@ -2,6 +2,9 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.8.2 (2026-11-30)
+- Each period bar in the ledger shows the balance forward into that period, marked (actual) or (projected). The separate starting-point row now appears only before any statement is reconciled.
+
 ## 0.8.1 (2026-11-30)
 - Undo: choose any of the last 12 reconciled statements from a list and undo only that one, instead of only the most recent. Card accounts show periods as "Statement date Oct 24, 2026".
 - Deleting a reconciled item now asks you to undo that statement first.

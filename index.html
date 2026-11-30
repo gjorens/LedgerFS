@@ -1078,8 +1078,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.8.1';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-30 11:25';
+const APP_VERSION = '0.8.2';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-30 14:40';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -3397,7 +3397,9 @@ function renderTable(A, P) {
   const today = todayStr(), a = acct();
   $('thAmt').textContent = LBL.amount(a); $('thBal').textContent = LBL.balance(a);
   let anchor = null;                    // the latest real transaction before today
+  let prevBal = anchorOf(a).base;       // balance before the current row; shown as "balance forward" on each period bar
   const start = document.createElement('tr'); start.className = 'start';
+  if (!anchorOf(a).month) {             // no statement reconciled yet: show the opening balance itself
   addCell(start, (PHONE ? fmtShort : fmtDate)(a.openedOn || localDate(a.createdAt || new Date().toISOString())), 'time');
   addCell(start, anchorOf(a).month ? 'Starting point (from the ' + stmtLabel(a, anchorOf(a).month) + ' statement)' : LBL.opening(a));
   addCell(start, '', 'cat');
@@ -3405,12 +3407,19 @@ function renderTable(A, P) {
   addCell(start, dfmt(anchorOf(a).base), 'num');
   addCell(start, '');
   tb.appendChild(start);
+  }
 
   let lastYm = null;
-  const monthDiv = ym => { const tr = document.createElement('tr'); tr.className = 'mdiv'; const td = document.createElement('td'); td.colSpan = 6; td.textContent = monthLabel(ym); tr.appendChild(td); return tr; };
+  const monthDiv = (ym, bf, kind) => {  // a period bar: the month, then the balance forward into it
+    const tr = document.createElement('tr'); tr.className = 'mdiv';
+    const t1 = document.createElement('td'); t1.colSpan = 3; t1.textContent = monthLabel(ym); tr.appendChild(t1);
+    const t2 = document.createElement('td'); t2.colSpan = 2; t2.className = 'bf'; t2.textContent = 'Balance forward (' + kind + ')'; tr.appendChild(t2);
+    const t3 = document.createElement('td'); t3.className = 'num'; t3.textContent = dfmt(bf); tr.appendChild(t3);
+    return tr;
+  };
   for (const { r, bal } of A.rows) {
     if (r.deleted && !state.data.settings.showDeleted) continue;
-    if (r.date.slice(0, 7) !== lastYm) { lastYm = r.date.slice(0, 7); tb.appendChild(monthDiv(lastYm)); }
+    if (r.date.slice(0, 7) !== lastYm) { lastYm = r.date.slice(0, 7); tb.appendChild(monthDiv(lastYm, prevBal, 'actual')); }
     const tr = document.createElement('tr'); tr.dataset.rid = r.id;
     if (r.deleted) tr.className = 'deleted';
     const dc = addCell(tr, (PHONE ? fmtShort : fmtDate)(r.date), 'time');
@@ -3433,6 +3442,7 @@ function renderTable(A, P) {
       if (r.date < today) { anchor = tr; }
     } else act.appendChild(iconBtn('restore', 'Undelete: bring this entry back', () => undeleteRecord(r.id)));
     tb.appendChild(tr);
+    prevBal = bal;
   }
 
   if (P.rows.length) {
@@ -3444,8 +3454,9 @@ function renderTable(A, P) {
     dv.appendChild(dtd); tb.appendChild(dv);
 
     lastYm = null;
+    let prevP = null;                   // projected balance before the current row
     for (const { it, bal } of P.rows) {
-      if (it.date.slice(0, 7) !== lastYm) { lastYm = it.date.slice(0, 7); tb.appendChild(monthDiv(lastYm)); }
+      if (it.date.slice(0, 7) !== lastYm) { lastYm = it.date.slice(0, 7); tb.appendChild(monthDiv(lastYm, prevP === null ? bal - cents(it.amount) : prevP, 'projected')); }
       const tr = document.createElement('tr'); tr.className = 'proj' + (it.confirmed ? ' conf' : ''); tr.dataset.rid = 'occ|' + it.ruleId + '|' + it.orig;
       addCell(tr, (PHONE ? fmtShort : fmtDate)(it.date), 'time');
       const t = addCell(tr, it.text, 'text');
@@ -3463,6 +3474,7 @@ function renderTable(A, P) {
       act.appendChild(iconBtn('check', 'Post: make it a real entry', () => postOcc(it), 'ok'));
       act.appendChild(iconBtn('skip', 'Skip this occurrence', () => skipOcc(it)));
       tb.appendChild(tr);
+      prevP = bal;
     }
   }
 
