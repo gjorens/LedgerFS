@@ -2,6 +2,11 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## Unreleased (rollout tools and documents)
+- Rollout scripts: `scripts/new-instance.sh` creates a Firebase project for a new person, registers the web app, writes its config into `index.html`, and deploys the rules. `scripts/deploy-rules.sh` deploys the rules and prints a fingerprint to compare. Both stop with a message at any step they cannot finish.
+- Docs: `docs/ROLLOUT.md` (setting up another person's copy, step by step). `docs/FIREBASE-CONVERSION.md` updated: rules tested (37 of 37) and deployed, viewer lock tested, cross-project limit, two-account checklist (section 13), and a handoff for converting SongTrak (section 14).
+- No app code changed; version unchanged.
+
 ## 0.7.21 (2026-11-29)
 - Firestore rules: header comments updated to say the rules pass all 37 test cases and are deployed. No change to the rules themselves.
 

@@ -17,12 +17,14 @@ The app is one page (`index.html`) with no build step. It runs in a browser on a
 | `sample-data/` | Sample backup files for trying the app out. |
 | `tests/` | Automated tests (see below). |
 | `docs/` | Design notes, the project brief, the rules test plan, and the guide for converting another app to Firebase. |
+| `scripts/` | Command-line setup for a new instance: `new-instance.sh` (creates a Firebase project and deploys the rules) and `deploy-rules.sh` (rules only). |
 | `CHANGELOG.md` | What changed in each version. |
 
 ## Documentation
 
 - `docs/LedgerFS-brief.md`: the project brief, the milestones, and the working conventions.
 - `docs/DESIGN.md`: design decisions, including the Store (how data is saved), icons in instructions, the privacy lock, and the USD to CAD rate.
+- `docs/ROLLOUT.md`: how another person sets up their own LedgerFS (their own Firebase project and copy of the app), with the scripts.
 - `docs/firestore-rules-test.md`: the 37-case plan for testing the security rules in the Firebase emulator.
 - `docs/FIREBASE-CONVERSION.md`: what the move from a saved file to Firebase involved, with a checklist for converting another app.
 - `docs/PATTERNS.md`: reuse notes from myLedger's file-saving version.
@@ -44,7 +46,7 @@ Then open http://localhost:8765/index.html in a browser. Signing in needs the Fi
 - **Sign-in gate** (Playwright, with the local server running): `python3 tests/gate-test.py`. Checks the signed-out screen and that the page has no errors.
 - **Privacy lock** (Playwright, with the local server running): `python3 tests/privacy-lock-test.py`. Checks the PIN lock, Forgot the PIN, and relocking on sleep and focus loss.
 - **USD to CAD rate** (Playwright, with the local server running): `python3 tests/fx-rate-test.py`. Checks the daily rate, the file override and a blocked rate service.
-- **Firestore rules**: the emulator plan in `docs/firestore-rules-test.md`. Needs Node and Java (see the plan). Not yet run.
+- **Firestore rules** (37 cases, Node and Java needed): `cd tests/firestore-rules && npm install && npm test`. Runs against the Firestore emulator. See `docs/firestore-rules-test.md`.
 
 ## Privacy and security notes
 
@@ -52,6 +54,7 @@ Then open http://localhost:8765/index.html in a browser. Signing in needs the Fi
 - Backups are plain JSON files that you keep yourself. Keep them out of this repository.
 - The privacy lock hides the screen. It does not encrypt the data.
 - The last owner of a ledger cannot be removed. This check is in the app only; the security rules do not enforce it yet.
+- Invitations work only inside one Firebase project. Each person who keeps their own ledgers needs their own project (see `docs/ROLLOUT.md`).
 
 ## Working on the code
 

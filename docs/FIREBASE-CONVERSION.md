@@ -63,6 +63,8 @@ Before any Firebase code, the app needed a storage seam. In LedgerFS this is the
 
 **Keep the ledger id separate from the user id.** A user can belong to several ledgers. The app chooses one by preference, then by the user's default, then from the list.
 
+**Invitations work only inside one Firebase project.** A person using a copy of the app that points at a different project cannot join the owner's ledger. This matters for rollout: each person who keeps their own ledgers needs their own project (see `docs/ROLLOUT.md`). Invited people join the owner's project with their Google account.
+
 ---
 
 ## 5. Security rules (write them with the model, test them with two accounts)
@@ -77,9 +79,12 @@ Rules version 2, in `firestore.rules`. The shape that worked:
 
 **Known gaps we accepted (write them down):**
 - The "last owner cannot be removed" check is in the app only. The rules do not enforce it. Note this for any app with the same guard.
-- A section hidden from a member shows as empty, not removed from the screen.
+- A creator who was removed can rejoin through the first-owner bootstrap rule. Close this in the next rules version if the app needs it.
+- A section hidden from a member is now replaced by a notice that says the owner hid it (0.7.17). Before that it showed as empty.
 
-**Test the rules.** `docs/firestore-rules-test.md` is a 37-case plan for the emulator. We could not run it in the build sandbox (no access to Google's CDN or the package registry), so it was not run. Run the emulator on a developer machine before relying on sharing. The two-account tests were done by hand on real devices.
+**Test the rules.** `docs/firestore-rules-test.md` describes the 37-case suite in `tests/firestore-rules/`. It runs against the Firestore emulator on a developer machine (Java, Node, firebase-tools). It passed 37 of 37 on the owner's Mac, and the same rules are deployed to the `ledgerfs` project. The sandbox cannot run the emulator (no access to Google's CDN or the package registry), so the test was run on the Mac. Run it again after any rules change.
+
+**Check what is deployed.** Before a deploy, compare `shasum -a 256 firestore.rules` with the fingerprint shown in the Firebase console's Rules tab. `scripts/deploy-rules.sh` does this and prints the link. The emulator never serves the app; it is only for the test suite.
 
 ---
 
@@ -145,7 +150,62 @@ Rules version 2, in `firestore.rules`. The shape that worked:
 
 ## 12. Open items for LedgerFS (carry these over)
 
-- Run `docs/firestore-rules-test.md` in the emulator.
-- Viewer lock: test with a real viewer account.
+- Done: the rules suite passes 37 of 37 on the Mac, and the rules are deployed (section 5).
+- Done: the viewer lock was tested on a real viewer account (section 13).
+- Survivor Data is still a placeholder with no data. When it gets data, add a sharing section for it (a new section name in the rules, a collection in `FS_COLLECTIONS`, and a checkbox in Sharing).
 - Milestone 7: update `PATTERNS.md` for the cloud version.
-- Known limits: the last-owner check is client-side only; hidden sections show empty; the live-update race in section 7.
+- Known limits: the last-owner check is client-side only; a removed creator can rejoin through the bootstrap rule; the live-update race in section 7.
+- Open: the iPad bank CSV download fails. It also fails in Safari on the Mac, so it is likely the bank's site, not the app.
+
+---
+
+## 13. Two-account test checklist (run on real devices)
+
+Use an owner account and a viewer account, on two devices if possible. Each step has an expected result.
+
+1. Owner: create the ledger, add data, and invite the viewer by email. The viewer signs in and accepts. Expected: the viewer sees the owner's data, not a blank ledger.
+2. Viewer: edit something. Expected: edit buttons are locked, and a direct save is refused with a message.
+3. Owner: make a change while the viewer watches. Expected: the viewer sees it without a reload.
+4. Owner: restrict the viewer's sections (accounts, investments). Expected: the viewer's tabs show the "hidden by the owner" notice, at once.
+5. Owner: restore access. Expected: the viewer sees the tabs again, at once.
+6. Viewer: leave the ledger from Sharing. Expected: Sharing still opens, and the left ledger is gone from the list.
+7. Viewer: accept the same invitation again. Expected: it joins again and the stale "join" entry is gone.
+8. Owner: remove the viewer. Expected: the viewer is switched out of the ledger at once.
+9. Owner: turn on the privacy PIN, then lock a tab. Expected: the PIN is per ledger, so it applies on every device. Viewer: the Settings page is read-only, so the viewer cannot change the PIN. "Only an Owner or Editor can turn the privacy lock off" appears, and "Forgot the PIN" signs out.
+10. Owner: check the backup reminder. The timer is stored in the ledger, so it is the same on every device.
+
+## 14. Handoff: converting SongTrak to SongTrakFS
+
+Goal: SongTrak keeps its own data and its own Firebase project, and both apps run side by side. The decisions and lessons below come from LedgerFS. Read sections 1 to 13 first.
+
+**Decisions to carry over unchanged**
+- Keep the existing file format as the import and export format, so no one is locked in.
+- Put the Store seam in front of the data before writing any Firebase code. Test it locally first.
+- Use a separate Firebase project for SongTrak. Do not share a project with LedgerFS, because invitations and rules are per project.
+- Use Google sign-in only, with the token-client route (section 6), so Safari and iPhone work.
+- Write the sharing model and the rules before the cloud code (section 5).
+
+**Milestones we used (LedgerFS)**
+1. Local app with a backup file and tests (Store tests and file-format tests).
+2. Store seam with a local backend, then a cloud backend behind it.
+3. Sign-in, the signed-out gate, and the gate test.
+4. Owner, editor and viewer roles, sections, invitations by email and link, and ownership transfer.
+5. Live updates, refused-save reporting and the viewer lock.
+6. Rules written, run in the emulator (37 of 37), and deployed with a fingerprint check.
+7. Two-account device tests (section 13), then the fixes they exposed (0.7.15 to 0.7.20).
+8. Privacy PIN, backup reminder, rollout scripts.
+
+**Tips and pitfalls to repeat**
+- Use a per-user npm prefix (`npm config set prefix "$HOME/.npm-global"`). Do not use `sudo` for global installs. Add the folder to PATH in `~/.zshrc`.
+- Keep one working copy as the source of truth. A copy in iCloud Drive can go stale, and a GitHub download can differ. Compare checksums before deploying.
+- Join first, then open. Check for a pending invitation before creating a blank ledger, and never write a blank ledger over a shared one that is empty.
+- Read a member's own row first when joining; viewers are not allowed to rewrite it.
+- Watch your own member row, so removal or a restriction takes effect at once. Firestore reports removal as `permission-denied` on the listener, so handle that error, do not ignore it.
+- Store the backup interval, the PIN and the settings in the shared ledger, not per device. This is simpler, and the owner's choice is the one everyone sees.
+- Make every version bump do three things: the version on screen, the build time, and the changelog entry.
+- Update comments in the rules file when the rules are tested, and keep the rule logic unchanged in that commit.
+
+**Ask first**
+- What SongTrak saves, and how much of it is shared. Decide the sections before the data model is final.
+- Whether any page of SongTrak has no data yet. An empty page is easy to share wrongly, so add its sharing checkbox only when it holds data.
+- Who the owners and viewers are, and whether anyone needs to join from another Firebase project (they cannot; see section 4).
