@@ -2,6 +2,10 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.8.8 (2026-11-30)
+- User guide: the monthly reconciliation section describes sealed statements, the marking rules, adjustments, undo of the last 12 statements, and the opening-balance bars.
+- Code comment on the running balance updated.
+
 ## 0.8.7 (2026-11-30)
 - Removed the opening-balance check in the mark step. The opening balance is always the previous statement's closing balance, so the check could never fail.
 

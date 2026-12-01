@@ -154,6 +154,7 @@ Rules version 2, in `firestore.rules`. The shape that worked:
 - Done: the viewer lock was tested on a real viewer account (section 13).
 - Survivor Data is still a placeholder with no data. When it gets data, add a sharing section for it (a new section name in the rules, a collection in `FS_COLLECTIONS`, and a checkbox in Sharing).
 - Milestone 7: update `PATTERNS.md` for the cloud version.
+- Reconciliation (0.8.x): sealed statements, adjustments and undo are built. Archiving still uses the old rule for reconciled entries; change it before relying on archives in LedgerFS.
 - Known limits: the last-owner check is client-side only; a removed creator can rejoin through the bootstrap rule; the live-update race in section 7.
 - Open: the iPad bank CSV download fails. It also fails in Safari on the Mac, so it is likely the bank's site, not the app.
 
@@ -194,6 +195,7 @@ Goal: SongTrak keeps its own data and its own Firebase project, and both apps ru
 6. Rules written, run in the emulator (37 of 37), and deployed with a fingerprint check.
 7. Two-account device tests (section 13), then the fixes they exposed (0.7.15 to 0.7.20).
 8. Privacy PIN, backup reminder, rollout scripts.
+9. Reconciliation rebuilt (0.8.0 to 0.8.8): sealed statements with stored opening and closing balances, adjustments instead of plugs, undo of the last 12 statements, the user guide updated to match.
 
 **Tips and pitfalls to repeat**
 - Use a per-user npm prefix (`npm config set prefix "$HOME/.npm-global"`). Do not use `sudo` for global installs. Add the folder to PATH in `~/.zshrc`.
@@ -203,6 +205,7 @@ Goal: SongTrak keeps its own data and its own Firebase project, and both apps ru
 - Watch your own member row, so removal or a restriction takes effect at once. Firestore reports removal as `permission-denied` on the listener, so handle that error, do not ignore it.
 - Store the backup interval, the PIN and the settings in the shared ledger, not per device. This is simpler, and the owner's choice is the one everyone sees.
 - Make every version bump do three things: the version on screen, the build time, and the changelog entry.
+- Store each period's opening and closing balance; do not derive one from a sum of stored amounts. A derived balance hid a 10,000.02 gap for weeks, and a check that compares a value with one derived from it can never fail.
 - Update comments in the rules file when the rules are tested, and keep the rule logic unchanged in that commit.
 
 **Running both apps side by side**

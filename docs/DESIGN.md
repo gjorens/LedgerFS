@@ -28,7 +28,7 @@ Design constraints that explain most decisions:
 | `ledger-test.json` | Sample data for testing (includes two vehicles and two sample portfolios). |
 | `price-test.html` | One-off test page that checks which price sources a browser can reach (not part of the app). |
 
-## 3. Data model (file format version 6)
+## 3. Data model (file format version 7)
 
 ```
 { version, createdAt, savedAt,
@@ -36,7 +36,7 @@ Design constraints that explain most decisions:
   categories:[ names ],
   accounts:  [ { id, name, type, currency?, institution, number, startingBalance, openedOn, warnBelow?, closed? } ],
   recurring: [ rule ],
-  reconciliations: { "accountId|YYYY-MM": { accountId, month, statementBalance, difference, itemCount, completedAt } },
+  reconciliations: { "accountId|YYYY-MM": { accountId, month, statementBalance, difference, itemCount, openingBalance, closingDate, completedAt } },
   archives:  [ { file, through, count, from, to, at } ],
   records:   [ record ],
   vehicles:  [ { id, name, plate, vin, unit:'km'|'mi', annual, readings:[{date,odo}], schedule:{ "service name":{months,km} }, deleted? } ],
@@ -60,12 +60,16 @@ Design constraints that explain most decisions:
 - `changes[ { from, amount } ]`: scheduled amount changes; the estimate in force on a date is the latest change on or before it.
 - `transferTo`: makes the rule a scheduled transfer from `accountId` to that account; `autoText` means the description is generated ("Transfer: A to B") and is regenerated if accounts change.
 
-**Versioning.** `DATA_VERSION = 5` (5 added the Autos data). Older files are upgraded in memory on open (`migrate`, which adds empty `vehicles`/`services` and the default `serviceItems`) and written as v5 on the next save. A file from a *newer* version is refused so an out-of-date cached app cannot damage it. `savedAt` inside the JSON (not the file's modification time) decides which copy is newer, because iCloud can change file times.
+**Versioning.** `DATA_VERSION = 7` (7 adds holdings and instruments; 6 added portfolios; 5 added the Autos data). Older files are upgraded in memory on open (`migrate`, which adds empty `vehicles`/`services` and the default `serviceItems`) and written as v5 on the next save. A file from a *newer* version is refused so an out-of-date cached app cannot damage it. `savedAt` inside the JSON (not the file's modification time) decides which copy is newer, because iCloud can change file times.
 
 ## 4. How the numbers work
 
 - **Balance** of an account = opening (anchor) balance + the sum of all non-deleted records for it, ordered by date, then credits before debits, then description.
-- **Reconciled anchor.** The anchor is the latest reconciled statement's closing balance minus the `reconAmt` of every entry ticked against statements (those entries are then added back in by the normal sum). With no reconciliation the anchor is the account's `startingBalance`.
+- **Statements are sealed.** Each reconciled statement stores its opening balance, its closing balance (`statementBalance`) and its closing date. A statement's opening balance is the closing balance of the latest sealed statement before it, or the account's `startingBalance` if there is none. Entries inside a sealed statement do not change its balances, so a change in one statement cannot cascade into the next.
+- **Marking rules.** A statement can be marked only when every live entry up to its closing date is ticked or moved to a later date, and the ticked items match the closing balance. If they differ, the app offers a prefilled reconciliation adjustment dated the closing day, to add and tick. Nothing is absorbed silently.
+- **Undo.** Any of the last 12 reconciled statements can be undone, one at a time. Its entries become unreconciled and editable; later statements stay sealed.
+- **Deletion.** A reconciled entry, or a transfer with a reconciled side, cannot be deleted until its statement is undone.
+- **Running balance.** The register still derives the balance through `anchorOf`: the latest sealed closing balance minus the stored `reconAmt` of live reconciled entries. This gives the same result as the sealed statements while entries are unchanged. See section 15 for the remaining limit.
 - **Credit cards, lines of credit and loans** (liability accounts) are stored with the same signs as everything else (what you owe is negative) but are *displayed* the way the bank shows them: amount owing positive, a charge positive, a payment negative. The helpers `isLiab`, `sgn`, `dfmt`, `dmoney` do the flip, and forms use "+ = charge, - = payment". On liability accounts negative displayed amounts (payments and credits) are red.
 - **Projection.** Recurring rules are expanded on the fly for `horizonMonths` ahead (3, 6, 12 and so on) and are **never stored** as records. Changing the look-ahead therefore deletes nothing. An occurrence becomes a real record only when you **Post** it, or when its date passes and it is posted. Posting adds a record with `recurringId`/`recurringDate`; the pair `rule|originalDate` then counts as "handled" and no projection appears for it.
 - **Occurrence changes** (`overrides`) and **scheduled changes** (`changes`) let one month differ without touching the others.
@@ -117,7 +121,7 @@ Possible improvement: an automatic dated backup and a "Download backup" button (
 
 ## 8. Archiving
 
-File window > Archive old data moves **reconciled** entries up to a chosen month out of the ledger into a separate file, to keep the working file small. Balances do not change because the reconciled anchor carries them.
+File window > Archive old data moves **reconciled** entries up to a chosen month out of the ledger into a separate file, to keep the working file small. Balances do not change because each sealed statement carries its own closing balance.
 
 - **File name:** `ledger-archive-YYYY-MM.json` (`ledger-test-archive-YYYY-MM.json` for test data), where the month is the last month archived; `-2`, `-3` are added if the name was used before. Extension `.json`.
 - **Contents:** `{ type:"myLedger-archive", version, createdAt, archivedThrough, testData, accounts, reconciliations, records }`.
@@ -157,7 +161,7 @@ File window > Archive old data moves **reconciled** entries up to a chosen month
 - **New item:** payment/deposit or transfer (two linked entries); "Repeats" choice makes a recurring rule instead of an entry; "Add another" keeps the dialog open, keeps the date, and resets Repeats to "Does not repeat"; the last date of a repeating item cannot be before the first.
 - **Edit entry:** date, amount, description, category; for a transfer the from and to accounts and direction. An entry that is not part of a recurring rule can be made repeating with the **Repeats** choice: it becomes the first posted occurrence of a new rule.
 - **Edit recurring item** (all fields; the first date is locked once any occurrence is posted), **change amount from a date**, **edit this occurrence** (estimate or confirmed), **skip**, **post now**, **unpost**.
-- Editing a reconciled entry's date or amount asks first and clears its reconciled mark.
+- Editing a reconciled entry's date or amount asks first and clears its reconciled mark. Deleting a reconciled entry is blocked until its statement is undone (section 4).
 
 ## 11. PWA, service worker and hosting
 
@@ -312,3 +316,8 @@ Whenever the help text names a button by its icon, show the icon the way the but
 - Each person who keeps their own ledgers needs their own Firebase project, their own copy of the app and their own config in `index.html`. `scripts/new-instance.sh` automates the project, database, web app, config and rules. `scripts/deploy-rules.sh` redeploys the rules only.
 - The steps and the manual console work are in `docs/ROLLOUT.md`. The scripts were syntax-checked and the config patch was tested on a copy; they have not yet been run end to end against Firebase.
 
+## 23. Monthly reconciliation rebuilt (0.8.0 to 0.8.8)
+- **Why.** The first version derived each statement's opening balance by subtracting stored amounts from the latest closing balance. A deleted entry and a wrong transfer direction both hid behind that arithmetic, and "Reconcile anyway" let a difference stay in the ledger.
+- **What changed.** Statements are sealed with stored opening and closing balances. Marking needs a zero difference and every item up to the closing date ticked or moved. A difference becomes a visible adjustment. Undo works on any of the last 12 statements, one at a time. Deleting a reconciled entry needs its statement undone first.
+- **Kept on purpose.** A sealed statement is self-contained after reconciliation, so correcting its descriptions or itemising a plug does not reopen later statements.
+- **Not yet built.** Archiving still uses the old rule for reconciled entries. Large adjustments are visible but not flagged; the owner decided that audit flagging is not needed for this app.

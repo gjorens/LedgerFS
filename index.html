@@ -570,9 +570,12 @@
       </ul>
       <h4>Monthly reconciliation</h4>
       <ul>
-        <li>Open <b>Monthly reconciliation</b>, pick the statement month, enter the closing balance from your bank statement, and tick every item that appears on it.</li>
-        <li>When the difference is zero, press <b>Mark month reconciled</b>. Use <b>Edit</b> on unticked items, or <b>Add missed item</b> for something on the statement that is not in your ledger.</li>
-        <li>After the first reconciled month, balances count from the latest statement balance; the opening balance is only the starting point until then.</li>
+        <li>Open <b>Monthly reconciliation</b>, pick the statement, enter its closing balance from the bank, and tick every item that appears on it.</li>
+        <li>Every item up to the closing date must be ticked, or moved to a later date, before you can mark the statement. Use <b>Edit</b> on unticked items, or <b>Add missed item</b> for something on the statement that is not in your ledger (it can be a transfer).</li>
+        <li>When the ticked items match the statement, press <b>Mark month reconciled</b>. If they differ, the app offers an adjustment for the difference, dated the closing day. Check it, add it, and mark again.</li>
+        <li>Each statement starts from the closing balance of the statement before it. The first one starts from the account's starting balance. Card accounts name each statement by its statement date.</li>
+        <li>A marked statement is sealed. To delete a reconciled entry, or to change its description or amount, undo that statement first: choose it in the list (the last 12) and press <b>Undo this statement</b>. Later statements stay as they are.</li>
+        <li>Each month bar in the ledger shows its opening balance, marked actual or projected.</li>
       </ul>
       <h4>Credit cards and loans</h4>
       <ul><li>These show the <b>amount owing</b> as a positive number, charges as positive and payments as negative. Behind the scenes the numbers are stored the same way as other accounts.</li></ul>
@@ -1078,8 +1081,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.8.7';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-30 20:50';
+const APP_VERSION = '0.8.8';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-11-30 21:00';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -1270,7 +1273,7 @@ function money(c, a) {                    // an amount with its account's curren
 const dmoney = (c, a) => { a = a || acct(); return money((sgn(a) * c) || 0, a); };
 const acctSub = a => [a.institution, a.type, last4(a.number), a.currency].filter(Boolean).join(' · ');
 // Where the running balance starts. Until a month is reconciled it is the opening balance; afterwards it is the latest
-// statement closing balance, less what that statement already contained (each entry remembers its reconciled amount).
+// statement closing balance, less the stored reconciled amounts of live entries (each reconciled entry remembers its amount).
 /* Statement closing day: a = account, ym = the month the statement closes in. No day set means the last day of the month. */
 function stmtEnd(a, ym) {
   const me = monthEnd(ym), d = a && Number(a.stmtDay);
