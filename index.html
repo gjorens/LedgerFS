@@ -1081,8 +1081,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.8.8';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-11-30 21:00';
+const APP_VERSION = '0.8.9';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-12-06 13:45';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -4141,10 +4141,18 @@ function holdNewToggle() { $('hNew').style.display = $('hPf').value === 'new' ? 
 $('hPf').addEventListener('change', () => { holdNewToggle(); if (state.hold.files.length) drawHoldPlan(); });
 $('hCancel').addEventListener('click', () => $('holdDlg').close());
 ['hRemove', 'hPrices'].forEach(id => $(id).addEventListener('change', drawHoldPlan));
-$('hFile').addEventListener('change', async () => {
-  const out = []; for (const f of [...$('hFile').files]) { let r; try { r = parseHoldCsv(await f.text()); } catch (e) { r = { error:String(e.message || e) }; } r.name = f.name; out.push(r); }
+async function readHoldFiles(list) {
+  const files = [...list].filter(f => f && f.size >= 0);
+  if (!files.length) { $('hPlan').innerHTML = ''; $('hPlan').appendChild(mk('div', 'neg', 'No file was received. Try choosing it again, or drag the CSV onto this dialog.')); return; }
+  $('hPlan').innerHTML = ''; $('hPlan').appendChild(mk('div', 'muted', 'Reading ' + files.map(f => f.name).join(', ') + '…'));
+  const out = []; for (const f of files) { let r; try { r = parseHoldCsv(await f.text()); } catch (e) { r = { error:String(e.message || e) }; } r.name = f.name; out.push(r); }
   state.hold.files = out; drawHoldPlan();
-});
+}
+$('hFile').addEventListener('change', () => readHoldFiles($('hFile').files));
+{ const dlg = $('holdDlg');
+  dlg.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+  dlg.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); readHoldFiles(e.dataTransfer.files); } });
+}
 function drawHoldPlan() {
   const L = $('hPlan'); L.innerHTML = ''; const files = state.hold.files, good = files.filter(f => !f.error);
   for (const f of files) if (f.error) { const r = mk('div', 'impf'); r.appendChild(mk('b', '', f.name)); r.appendChild(mk('div', 'neg', f.error)); L.appendChild(r); }

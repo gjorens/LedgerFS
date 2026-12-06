@@ -2,6 +2,11 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.8.9 (2026-12-06)
+
+- Holdings import: the file is now read through one path. While a file is being read the dialog shows "Reading <file>…", and if the browser delivers no file it says so instead of staying blank.
+- Holdings import: you can drag the broker CSV onto the import dialog as a fallback when the file picker does not pass the file on.
+
 ## 0.8.8 (2026-11-30)
 - User guide: the monthly reconciliation section describes sealed statements, the marking rules, adjustments, undo of the last 12 statements, and the opening-balance bars.
 - Code comment on the running balance updated.
