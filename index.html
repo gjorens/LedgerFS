@@ -1081,8 +1081,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.8.9';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-12-06 13:45';
+const APP_VERSION = '0.8.10';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-12-08 14:10';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -3831,8 +3831,14 @@ function renderInvest(box) {
 }
 
 function invChart(pfs, years) {              // net return since January 1, one line per year, so years can be compared: as a percentage or as dollars
-  const mode = ['$', 'V'].includes(lsGet(INV_CHART_KEY)) ? lsGet(INV_CHART_KEY) : '%', dollars = mode !== '%', value = mode === 'V', series = [];
-  for (const y of years.slice().reverse()) {
+  const mode = ['$', 'V'].includes(lsGet(INV_CHART_KEY)) ? lsGet(INV_CHART_KEY) : '%', dollars = mode !== '%', value = mode === 'V', series = [], yearTicks = [];
+  const epoch = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5;
+  if (value) {                                 // value: the last five years with data, joined end to end on one line
+    const ys = years.filter(y => invCompute(pfs, y).rows).slice(0, 5).reverse(), pts = [];
+    for (const y of ys) { const c = invCompute(pfs, y); yearTicks.push([epoch(y + '-01-01'), y]); pts.push([epoch(y + '-01-01'), c.start]); for (const r of c.rows) if (r.v !== undefined) pts.push([epoch(r.date), r.v]); }
+    if (pts.length > 1) series.push({ y: ys[0] + '–' + ys[ys.length - 1], pts });
+  }
+  if (!value) for (const y of years.slice().reverse()) {
     const c = invCompute(pfs, y); if (!c.rows) continue;
     const pts = [[1, value ? c.start : 0]]; for (const r of c.rows) if (r.v !== undefined && r.net !== null) pts.push([doy(r.date), value ? r.v : dollars ? r.ytd : r.net * 100]);
     if (pts.length > 1) series.push({ y, pts });
@@ -3842,8 +3848,9 @@ function invChart(pfs, years) {              // net return since January 1, one 
   let lo = value ? Infinity : 0, hi = value ? -Infinity : 0; for (const s of series) for (const p of s.pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); }
   if (hi - lo < (dollars ? 100 : 1)) { const g = dollars ? 50 : 0.5; hi += g; lo -= g; }
   const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
-  const X = v => L + (v - 1) / 365 * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
-  const wrap = mk('div', 'invchart'), hd = mk('div', 'chhead'); hd.appendChild(mk('div', 'boxhead outer', value ? 'Portfolio value (CAD), by year, including deposits and withdrawals' : dollars ? 'Net change since January 1 (CAD), by year' : 'Net return since January 1, by year'));
+  const xs = series.flatMap(s => s.pts.map(p => p[0])), x0 = value ? Math.min(...xs) : 1, x1 = value ? Math.max(...xs) : 366;
+  const X = v => L + (v - x0) / (x1 - x0 || 1) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const wrap = mk('div', 'invchart'), hd = mk('div', 'chhead'); hd.appendChild(mk('div', 'boxhead outer', value ? 'Portfolio value (CAD), last five years, including deposits and withdrawals' : dollars ? 'Net change since January 1 (CAD), by year' : 'Net return since January 1, by year'));
   const tg = mk('span', 'chtog'); for (const [k, t] of [['%', '%'], ['$', '$'], ['V', 'Value']]) { const b = mk('button', mode === k ? 'primary' : '', t); b.type = 'button'; b.setAttribute('aria-label', k === '%' ? 'Show percentages' : k === '$' ? 'Show net change in dollars' : 'Show portfolio value'); b.onclick = () => { lsSet(INV_CHART_KEY, k); render(); }; tg.appendChild(b); }
   hd.appendChild(tg); wrap.appendChild(hd);
   const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Line chart of net return since January 1 for each year');
@@ -3851,7 +3858,8 @@ function invChart(pfs, years) {              // net return since January 1, one 
   const tr = n => String(+n.toFixed(2)), axLabel = v => !dollars ? v.toFixed(step < 1 ? 1 : 0) + '%' : Math.abs(v) >= 1e6 ? tr(v / 1e6) + 'M' : Math.abs(v) >= 1e3 ? tr(v / 1e3) + 'K' : String(Math.round(v));
   const step = (() => { const raw = (hi - lo) / 4, p = Math.pow(10, Math.floor(Math.log10(raw))); return [1, 2, 5, 10].map(m => m * p).find(s => s >= raw); })();
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) { el('line', { x1:L, x2:W - R, y1:Y(v), y2:Y(v), class:Math.abs(v) < step / 1000 ? 'ax0' : 'grid' }); el('text', { x:L - 5, y:Y(v) + 4, 'text-anchor':'end', class:'axt' }, axLabel(Math.abs(v) < step / 1000 ? 0 : v)); }
-  'JFMAMJJASOND'.split('').forEach((m, i) => el('text', { x:X(doy(ymdStr(2026, i + 1, 15))), y:H - 6, 'text-anchor':'middle', class:'axt' }, m));
+  if (value) yearTicks.forEach(([d, y]) => { el('line', { x1:X(d), x2:X(d), y1:T, y2:H - B, class:'grid' }); el('text', { x:X(d) + 3, y:H - 6, 'text-anchor':'start', class:'axt' }, y); });
+  else 'JFMAMJJASOND'.split('').forEach((m, i) => el('text', { x:X(doy(ymdStr(2026, i + 1, 15))), y:H - 6, 'text-anchor':'middle', class:'axt' }, m));
   series.forEach((s, i) => { const cur = s.y === series[series.length - 1].y, col = INV_COLORS[(series.length - 1 - i) % INV_COLORS.length];
     el('polyline', { points:s.pts.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' '), fill:'none', stroke:col, 'stroke-width':cur ? 2.6 : 1.6, 'stroke-linejoin':'round', opacity:cur ? 1 : .85 }); });
   wrap.appendChild(svg);

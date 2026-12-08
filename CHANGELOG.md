@@ -2,6 +2,10 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.8.10 (2026-12-08)
+
+- Portfolio value chart (Value view): the last five years with data are joined end to end on one line, with each January marked by its year. The % and $ views are unchanged.
+
 ## 0.8.9 (2026-12-06)
 
 - Holdings import: the file is now read through one path. While a file is being read the dialog shows "Reading <file>…", and if the browser delivers no file it says so instead of staying blank.
