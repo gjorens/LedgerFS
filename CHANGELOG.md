@@ -2,6 +2,10 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.8.15 (2026-12-15)
+
+- Period bars: a projected month that already started in the actual list no longer gets a bar at all. Bars appear only where a month begins.
+
 ## 0.8.14 (2026-12-15)
 
 - Period bars: the opening balance appears only where a month starts. A projected month that already has actual items above it shows its name but no opening balance.
