@@ -240,8 +240,8 @@
   /* the table takes the screen width; every column is a share of it, so nothing runs off the page */
   .phone #tablewrap table { min-width:0; width:100%; table-layout:fixed; }
   .phone #tablewrap td.cat, .phone #tablewrap th:nth-child(3) { display:none; }
-  .phone #tablewrap th:nth-child(1) { width:16%; }
-  .phone #tablewrap th:nth-child(2) { width:30%; }
+  .phone #tablewrap th:nth-child(1) { width:13%; }
+  .phone #tablewrap th:nth-child(2) { width:33%; }
   .phone #tablewrap th:nth-child(4) { width:22%; }
   .phone #tablewrap th:nth-child(5) { width:20%; }
   .phone #tablewrap th:nth-child(6) { width:12%; }
@@ -1089,8 +1089,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.8.12';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-12-15 11:40';
+const APP_VERSION = '0.8.13';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-12-15 11:50';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -3423,6 +3423,14 @@ function renderTable(A, P) {
   let lastYm = null;
   const monthDiv = (ym, bf, kind) => {  // a period bar: the month, then the period's opening balance
     const tr = document.createElement('tr'); tr.className = 'mdiv';
+    if (PHONE) {                        // phone: the label spans date and description; the opening balance sits under Balance
+      const p1 = document.createElement('td'); p1.colSpan = 2; p1.textContent = monthLabel(ym); tr.appendChild(p1);
+      tr.appendChild(document.createElement('td')).className = 'cat';
+      const p2 = document.createElement('td'); p2.className = 'bf'; p2.textContent = 'Opening balance (' + kind + ')'; tr.appendChild(p2);
+      const p3 = document.createElement('td'); p3.className = 'num'; p3.textContent = dfmt(bf); tr.appendChild(p3);
+      tr.appendChild(document.createElement('td'));
+      return tr;
+    }
     const t1 = document.createElement('td'); t1.colSpan = 3; t1.textContent = monthLabel(ym); tr.appendChild(t1);
     const t2 = document.createElement('td'); t2.colSpan = 2; t2.className = 'bf'; t2.textContent = 'Opening balance (' + kind + ')'; tr.appendChild(t2);
     const t3 = document.createElement('td'); t3.className = 'num'; t3.textContent = dfmt(bf); tr.appendChild(t3);

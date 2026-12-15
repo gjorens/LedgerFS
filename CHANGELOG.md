@@ -2,6 +2,10 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.8.13 (2026-12-15)
+
+- Phone: the Date column is narrower and the period bar's opening balance sits under Balance, so it stays on screen.
+
 ## 0.8.12 (2026-12-15)
 
 - Phone: the item list now fits the screen width. Each column is a percentage of the screen, not a fixed pixel width, so Amount and Balance (including the opening balance) no longer run off the page. Sideways scrolling is gone on phones; the desktop layout is unchanged.
