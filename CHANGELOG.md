@@ -2,6 +2,11 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.8.14 (2026-12-15)
+
+- Period bars: the opening balance appears only where a month starts. A projected month that already has actual items above it shows its name but no opening balance.
+- Phone: the month name in a period bar is shortened (for example "Dec" over "2026") so the "Opening balance" label has more room.
+
 ## 0.8.13 (2026-12-15)
 
 - Phone: the Date column is narrower and the period bar's opening balance sits under Balance, so it stays on screen.

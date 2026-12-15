@@ -1089,8 +1089,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.8.13';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-12-15 11:50';
+const APP_VERSION = '0.8.14';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-12-15 12:00';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -3423,17 +3423,21 @@ function renderTable(A, P) {
   let lastYm = null;
   const monthDiv = (ym, bf, kind) => {  // a period bar: the month, then the period's opening balance
     const tr = document.createElement('tr'); tr.className = 'mdiv';
-    if (PHONE) {                        // phone: the label spans date and description; the opening balance sits under Balance
-      const p1 = document.createElement('td'); p1.colSpan = 2; p1.textContent = monthLabel(ym); tr.appendChild(p1);
+    const has = bf !== null && bf !== undefined;          // a bar mid-month has no opening balance, only its name
+    if (PHONE) {                        // phone: short month in the date column; the label sits beside it; the balance sits under Balance
+      const [yr, mo] = ym.split('-');
+      const p1 = document.createElement('td'); p1.appendChild(document.createTextNode(['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+mo - 1]));
+      p1.appendChild(document.createElement('br')); p1.appendChild(document.createTextNode(yr)); tr.appendChild(p1);
+      const p2 = document.createElement('td'); p2.className = 'bf'; p2.textContent = has ? 'Opening balance (' + kind + ')' : ''; tr.appendChild(p2);
       tr.appendChild(document.createElement('td')).className = 'cat';
-      const p2 = document.createElement('td'); p2.className = 'bf'; p2.textContent = 'Opening balance (' + kind + ')'; tr.appendChild(p2);
-      const p3 = document.createElement('td'); p3.className = 'num'; p3.textContent = dfmt(bf); tr.appendChild(p3);
+      tr.appendChild(document.createElement('td'));
+      const p3 = document.createElement('td'); p3.className = 'num'; p3.textContent = has ? dfmt(bf) : ''; tr.appendChild(p3);
       tr.appendChild(document.createElement('td'));
       return tr;
     }
     const t1 = document.createElement('td'); t1.colSpan = 3; t1.textContent = monthLabel(ym); tr.appendChild(t1);
-    const t2 = document.createElement('td'); t2.colSpan = 2; t2.className = 'bf'; t2.textContent = 'Opening balance (' + kind + ')'; tr.appendChild(t2);
-    const t3 = document.createElement('td'); t3.className = 'num'; t3.textContent = dfmt(bf); tr.appendChild(t3);
+    const t2 = document.createElement('td'); t2.colSpan = 2; t2.className = 'bf'; t2.textContent = has ? 'Opening balance (' + kind + ')' : ''; tr.appendChild(t2);
+    const t3 = document.createElement('td'); t3.className = 'num'; t3.textContent = has ? dfmt(bf) : ''; tr.appendChild(t3);
     return tr;
   };
   for (const { r, bal } of A.rows) {
@@ -3475,9 +3479,14 @@ function renderTable(A, P) {
     dv.appendChild(dtd); tb.appendChild(dv);
 
     lastYm = null;
+    const lastActYm = A.rows.reduce((m, x) => (x.r.date.slice(0, 7) > m ? x.r.date.slice(0, 7) : m), '');   // the latest actual month
     let prevP = null;                   // projected balance before the current row
     for (const { it, bal } of P.rows) {
-      if (it.date.slice(0, 7) !== lastYm) { lastYm = it.date.slice(0, 7); tb.appendChild(monthDiv(lastYm, prevP === null ? bal - cents(it.amount) : prevP, 'projected')); }
+      if (it.date.slice(0, 7) !== lastYm) {
+        lastYm = it.date.slice(0, 7);
+        const started = lastYm <= lastActYm;               // this month already has actual rows above, so it did not start here
+        tb.appendChild(monthDiv(lastYm, started ? null : (prevP === null ? bal - cents(it.amount) : prevP), 'projected'));
+      }
       const tr = document.createElement('tr'); tr.className = 'proj' + (it.confirmed ? ' conf' : ''); tr.dataset.rid = 'occ|' + it.ruleId + '|' + it.orig;
       addCell(tr, (PHONE ? fmtShort : fmtDate)(it.date), 'time');
       const t = addCell(tr, it.text, 'text');
