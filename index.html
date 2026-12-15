@@ -264,6 +264,7 @@
   :root[data-theme="light"] { color-scheme:light; }
   :root[data-theme="dark"] { color-scheme:dark; }
   tr.divider td button { margin-left:10px; text-transform:none; letter-spacing:0; }
+  tr.divider td .dtext { position:sticky; left:8px; display:inline-block; max-width:calc(100vw - 90px); white-space:normal; vertical-align:middle; }   /* stays on screen when the table scrolls sideways on a phone */
   tr.proj td { font-style:italic; color:var(--muted); }
   tr.proj.conf td { color:var(--fg); }
   tr.proj.conf td.amt { font-weight:700; font-style:normal; }   /* confirmed by the biller */
@@ -1081,8 +1082,8 @@ const state = {
   recon:{ month:null, ticked:new Set(), stmt:'' },
   rep:{ period:'thisMonth', from:'', to:'', scope:'one', view:'cat' }
 };
-const APP_VERSION = '0.8.10';            // bump this and APP_BUILD each time the file changes
-const APP_BUILD = '2026-12-08 14:10';
+const APP_VERSION = '0.8.11';            // bump this and APP_BUILD each time the file changes
+const APP_BUILD = '2026-12-15 11:00';
 $('ver').textContent = 'v' + APP_VERSION + ' \u00b7 built ' + APP_BUILD; $('ver').title = 'Full details in Settings > About';
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -3452,8 +3453,10 @@ function renderTable(A, P) {
     const dueCount = P.rows.filter(x => x.it.due).length;
     const dv = document.createElement('tr'); dv.className = 'divider';
     const dtd = document.createElement('td'); dtd.colSpan = 6;
-    dtd.appendChild(document.createTextNode('Projected from recurring items, through ' + fmtDate(P.limit)));
-    if (dueCount) dtd.appendChild(miniBtn('Post all due (' + dueCount + ')', postAllDue));
+    const dtx = document.createElement('span'); dtx.className = 'dtext';
+    dtx.appendChild(document.createTextNode('Projected from recurring items, through ' + fmtDate(P.limit)));
+    if (dueCount) dtx.appendChild(miniBtn('Post all due (' + dueCount + ')', postAllDue));
+    dtd.appendChild(dtx);
     dv.appendChild(dtd); tb.appendChild(dv);
 
     lastYm = null;

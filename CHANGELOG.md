@@ -2,6 +2,10 @@
 
 Newest first. The baseline is myLedger v4.88 (copied unchanged; its full history is in `docs/myLedger-CHANGELOG.md`). Data file format: `version: 7`, as in myLedger.
 
+## 0.8.11 (2026-12-15)
+
+- Phone: the blue "Projected from recurring items" bar no longer runs off the right edge. Its text wraps to the screen width and stays visible while the ledger table scrolls sideways.
+
 ## 0.8.10 (2026-12-08)
 
 - Portfolio value chart (Value view): the last five years with data are joined end to end on one line, with each January marked by its year. The % and $ views are unchanged.
